@@ -1,3 +1,4 @@
+const { HOCKEYTECH_LEAGUES } = require('#slices/ahl/hockeytechLeagues.js');
 const ahlRepository = require('#slices/ahl/ahlRepository.js');
 const {
   GAME_TYPES,
@@ -22,17 +23,19 @@ const PLAYER_STATS_PAGE_SIZE = 5000;
 const GAME_SUMMARY_TTL_MS = 60 * 1000;
 
 /**
- * AHL slice service: fetches HockeyTech feed payloads through the shared cache
- * (keys prefixed `ahl:`, default lifetimes and stale-while-refresh) and stores
- * them in the `ahl_*` tables. The scheduled refresh calls
- * `refreshCurrentSeason`; routes come later and read through the getters.
+ * HockeyTech slice service of one league (the AHL by default): fetches feed
+ * payloads through the shared cache (keys prefixed `<league>:`, default
+ * lifetimes and stale-while-refresh) and stores them in the `hockeytech_*`
+ * tables under that league. The scheduled refresh calls
+ * `refreshCurrentSeason`; routes read through the getters.
  *
  * @param {{
- *   ahlApi: typeof import('#platform/ahlApiClient.js'),
+ *   ahlApi: ReturnType<typeof import('#platform/ahlApiClient.js').createHockeytechClient>,
  *   cache: typeof import('#platform/cacheManager.js'),
  *   seasons: typeof import('#platform/seasonHelper.js'),
  *   runServiceTask: typeof import('#platform/runServiceTask.js').runServiceTask,
  *   withTransaction: typeof import('#platform/pool.js').withTransaction,
+ *   league?: typeof HOCKEYTECH_LEAGUES[keyof typeof HOCKEYTECH_LEAGUES],
  * }} deps
  */
 function createAhlService({
@@ -41,19 +44,21 @@ function createAhlService({
   seasons,
   runServiceTask,
   withTransaction,
+  league = HOCKEYTECH_LEAGUES.ahl,
 }) {
+  const cachePrefix = `${league.league}:`;
   const { getOrFetchCached, readCache, writeCache, CACHE_TYPES } = cache;
 
   /** Cache type, key and fetcher of each feed payload. */
   const feedEntries = {
     seasons: () => ({
       type: CACHE_TYPES.SCHEDULE,
-      key: 'ahl:seasons',
+      key: `${cachePrefix}seasons`,
       fetch: () => ahlApi.fetchModulekit('seasons'),
     }),
     teams: (hockeytechSeasonId) => ({
       type: CACHE_TYPES.TEAM,
-      key: `ahl:teams:${hockeytechSeasonId}`,
+      key: `${cachePrefix}teams:${hockeytechSeasonId}`,
       fetch: () =>
         ahlApi.fetchModulekit('teamsbyseason', {
           season_id: hockeytechSeasonId,
@@ -61,13 +66,13 @@ function createAhlService({
     }),
     schedule: (hockeytechSeasonId) => ({
       type: CACHE_TYPES.SCHEDULE,
-      key: `ahl:${hockeytechSeasonId}`,
+      key: `${cachePrefix}${hockeytechSeasonId}`,
       fetch: () =>
         ahlApi.fetchModulekit('schedule', { season_id: hockeytechSeasonId }),
     }),
     roster: (hockeytechSeasonId, teamId) => ({
       type: CACHE_TYPES.ROSTER,
-      key: `ahl:${teamId}:${hockeytechSeasonId}`,
+      key: `${cachePrefix}${teamId}:${hockeytechSeasonId}`,
       fetch: () =>
         ahlApi.fetchModulekit('roster', {
           season_id: hockeytechSeasonId,
@@ -76,7 +81,7 @@ function createAhlService({
     }),
     [AHL_REPORTS.STANDINGS]: (hockeytechSeasonId) => ({
       type: CACHE_TYPES.STANDINGS,
-      key: `ahl:${hockeytechSeasonId}`,
+      key: `${cachePrefix}${hockeytechSeasonId}`,
       fetch: () =>
         ahlApi.fetchModulekit('statviewtype', {
           type: 'standings',
@@ -86,17 +91,17 @@ function createAhlService({
     }),
     [AHL_REPORTS.SKATERS]: (hockeytechSeasonId) => ({
       type: CACHE_TYPES.STAT_LEADERS,
-      key: `ahl:skaters:${hockeytechSeasonId}`,
+      key: `${cachePrefix}skaters:${hockeytechSeasonId}`,
       fetch: () => fetchPlayerStats(hockeytechSeasonId, 'skaters'),
     }),
     [AHL_REPORTS.GOALIES]: (hockeytechSeasonId) => ({
       type: CACHE_TYPES.STAT_LEADERS,
-      key: `ahl:goalies:${hockeytechSeasonId}`,
+      key: `${cachePrefix}goalies:${hockeytechSeasonId}`,
       fetch: () => fetchPlayerStats(hockeytechSeasonId, 'goalies'),
     }),
     teamPlayerStats: (hockeytechSeasonId, position, teamId) => ({
       type: CACHE_TYPES.PLAYER,
-      key: `ahl:${position}:${hockeytechSeasonId}:${teamId}`,
+      key: `${cachePrefix}${position}:${hockeytechSeasonId}:${teamId}`,
       fetch: () => fetchPlayerStats(hockeytechSeasonId, position, teamId),
     }),
   };
@@ -171,14 +176,16 @@ function createAhlService({
   /** Stores one refreshed HockeyTech season (seasons, teams, schedule, reports) in one transaction. */
   function persistSeason(ahlSeasons, season, seasonPayloads) {
     return withTransaction(async (client) => {
-      await ahlRepository.upsertAhlSeasons(client, ahlSeasons);
+      await ahlRepository.upsertAhlSeasons(client, ahlSeasons, league.league);
       await ahlRepository.upsertAhlTeams(
         client,
         mapAhlTeams(seasonPayloads.teamsPayload),
+        league.league,
       );
       await ahlRepository.upsertAhlScheduleGames(
         client,
         mapAhlScheduleGames(seasonPayloads.schedulePayload, season),
+        league.league,
       );
       for (const [report, payload] of Object.entries(seasonPayloads.reports)) {
         await ahlRepository.upsertAhlStatReport(
@@ -187,6 +194,7 @@ function createAhlService({
           LEAGUE_TEAM_ID,
           report,
           payload,
+          league.league,
         );
       }
     });
@@ -196,15 +204,17 @@ function createAhlService({
     AHL_REPORTS,
 
     /**
-     * Re-fetches the current AHL season (and its playoffs once started):
+     * Re-fetches the league's current season (and its playoffs once started):
      * seasons, teams, schedule, standings and league-wide skater and goalie
      * stats, overwriting their cache entries and storing them. Runs after the
      * NHL schedule refresh. Errors are logged, not thrown, so a feed outage
      * never touches the NHL side; the cached and stored copies stay.
      */
     async refreshCurrentSeason() {
-      if (!ahlApi.isAhlFeedConfigured()) {
-        console.warn('AHL refresh skipped: AHL_FEED_KEY is not set.');
+      if (!ahlApi.isFeedConfigured()) {
+        console.warn(
+          `${league.label} refresh skipped: ${league.keyEnv} is not set.`,
+        );
         return;
       }
       try {
@@ -215,13 +225,17 @@ function createAhlService({
           const seasonPayloads = await refreshSeasonPayloads(
             season.hockeytechSeasonId,
           );
-          runServiceTask(`ahl refresh ${season.hockeytechSeasonId}`, () =>
-            persistSeason(ahlSeasons, season, seasonPayloads),
+          runServiceTask(
+            `${league.league} refresh ${season.hockeytechSeasonId}`,
+            () => persistSeason(ahlSeasons, season, seasonPayloads),
           );
         }
-        console.log('AHL data refreshed at', new Date().toISOString());
+        console.log(
+          `${league.label} data refreshed at`,
+          new Date().toISOString(),
+        );
       } catch (error) {
-        console.error('Failed to refresh AHL data:', error.message);
+        console.error(`Failed to refresh ${league.label} data:`, error.message);
       }
     },
 
@@ -232,7 +246,7 @@ function createAhlService({
 
     /**
      * The HockeyTech season id for one of our season ids and game type
-     * (regular season by default), or null when the AHL has none.
+     * (regular season by default), or null when the league has none.
      */
     async findHockeytechSeasonId(
       seasonId,
@@ -261,24 +275,36 @@ function createAhlService({
       const rosterPayload = await readFeedEntry(
         feedEntries.roster(hockeytechSeasonId, teamId),
       );
-      runServiceTask(`ahl roster ${teamId} ${hockeytechSeasonId}`, async () => {
-        const ahlSeasons = await this.getSeasons();
-        const { players, rosterEntries } = mapAhlRoster(
-          rosterPayload,
-          Number(hockeytechSeasonId),
-          Number(teamId),
-        );
-        await withTransaction(async (client) => {
-          await ahlRepository.upsertAhlSeasons(client, ahlSeasons);
-          await ahlRepository.upsertAhlPlayers(client, players);
-          await ahlRepository.replaceAhlRoster(
-            client,
+      runServiceTask(
+        `${league.league} roster ${teamId} ${hockeytechSeasonId}`,
+        async () => {
+          const ahlSeasons = await this.getSeasons();
+          const { players, rosterEntries } = mapAhlRoster(
+            rosterPayload,
             Number(hockeytechSeasonId),
             Number(teamId),
-            rosterEntries,
           );
-        });
-      });
+          await withTransaction(async (client) => {
+            await ahlRepository.upsertAhlSeasons(
+              client,
+              ahlSeasons,
+              league.league,
+            );
+            await ahlRepository.upsertAhlPlayers(
+              client,
+              players,
+              league.league,
+            );
+            await ahlRepository.replaceAhlRoster(
+              client,
+              Number(hockeytechSeasonId),
+              Number(teamId),
+              rosterEntries,
+              league.league,
+            );
+          });
+        },
+      );
       return rosterPayload;
     },
 
@@ -295,12 +321,13 @@ function createAhlService({
             Number(hockeytechSeasonId),
             LEAGUE_TEAM_ID,
             report,
+            league.league,
           ),
         );
         if (storedPayload) return storedPayload;
       } catch (error) {
         console.error(
-          `Failed to read stored AHL ${report} ${hockeytechSeasonId}:`,
+          `Failed to read stored ${league.label} ${report} ${hockeytechSeasonId}:`,
           error.message,
         );
       }
@@ -319,7 +346,7 @@ function createAhlService({
      * final, else refetched after GAME_SUMMARY_TTL_MS.
      */
     async getGameSummary(gameId) {
-      const key = `ahl:gamesummary:${gameId}`;
+      const key = `${cachePrefix}gamesummary:${gameId}`;
       const cachedSummary = await readCache(CACHE_TYPES.SCHEDULE, key, {
         ttlMs: Infinity,
       });
@@ -332,10 +359,10 @@ function createAhlService({
       );
     },
 
-    /** Latest update of any stored AHL report, or null when none is stored. */
+    /** Latest update of any stored report of the league, or null when none is stored. */
     getLatestReportUpdate() {
       return withTransaction((client) =>
-        ahlRepository.getLatestAhlReportUpdate(client),
+        ahlRepository.getLatestAhlReportUpdate(client, league.league),
       );
     },
   };

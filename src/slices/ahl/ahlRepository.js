@@ -1,6 +1,9 @@
 const { toJsonParam } = require('#platform/jsonParam.js');
 const { batchUpsert } = require('#platform/batchSql.js');
 
+// Every function here reads or writes one HockeyTech league (`ahl`, `pwhl`),
+// passed as its last argument and sent as the last query parameter.
+
 /** `ON CONFLICT (...) DO UPDATE` that overwrites every listed column with the incoming row. */
 function overwriteOnConflict(conflictColumns, updatedColumns) {
   const assignments = updatedColumns
@@ -10,7 +13,7 @@ function overwriteOnConflict(conflictColumns, updatedColumns) {
 }
 
 /** Upserts HockeyTech seasons with their season id and game type mapping. */
-async function upsertAhlSeasons(client, seasons) {
+async function upsertAhlSeasons(client, seasons, league) {
   const columns = [
     'hockeytech_season_id',
     'season_id',
@@ -19,14 +22,18 @@ async function upsertAhlSeasons(client, seasons) {
     'start_date',
     'end_date',
     'source_payload',
+    'league',
   ];
   return batchUpsert(
     client,
     {
-      table: 'ahl_seasons',
+      table: 'hockeytech_seasons',
       columns,
       keyFn: (season) => String(season.hockeytechSeasonId),
-      onConflict: overwriteOnConflict(columns.slice(0, 1), columns.slice(1)),
+      onConflict: overwriteOnConflict(
+        ['league', columns[0]],
+        columns.slice(1, -1),
+      ),
       toParams: (season) => [
         season.hockeytechSeasonId,
         season.seasonId,
@@ -35,14 +42,15 @@ async function upsertAhlSeasons(client, seasons) {
         season.startDate,
         season.endDate,
         toJsonParam(season.sourcePayload),
+        league,
       ],
     },
     seasons,
   );
 }
 
-/** Upserts AHL teams; the latest season's name and division win. */
-async function upsertAhlTeams(client, teams) {
+/** Upserts HockeyTech teams; the latest season's name and division win. */
+async function upsertAhlTeams(client, teams, league) {
   const columns = [
     'team_id',
     'team_code',
@@ -52,14 +60,18 @@ async function upsertAhlTeams(client, teams) {
     'division_name',
     'logo_url',
     'source_payload',
+    'league',
   ];
   return batchUpsert(
     client,
     {
-      table: 'ahl_teams',
+      table: 'hockeytech_teams',
       columns,
       keyFn: (team) => String(team.teamId),
-      onConflict: overwriteOnConflict(columns.slice(0, 1), columns.slice(1)),
+      onConflict: overwriteOnConflict(
+        ['league', columns[0]],
+        columns.slice(1, -1),
+      ),
       toParams: (team) => [
         team.teamId,
         team.teamCode,
@@ -69,6 +81,7 @@ async function upsertAhlTeams(client, teams) {
         team.divisionName,
         team.logoUrl,
         toJsonParam(team.sourcePayload),
+        league,
       ],
     },
     teams,
@@ -76,7 +89,7 @@ async function upsertAhlTeams(client, teams) {
 }
 
 /** Upserts one HockeyTech season's schedule games. */
-async function upsertAhlScheduleGames(client, games) {
+async function upsertAhlScheduleGames(client, games, league) {
   const columns = [
     'game_id',
     'hockeytech_season_id',
@@ -94,14 +107,18 @@ async function upsertAhlScheduleGames(client, games) {
     'home_score',
     'away_score',
     'source_payload',
+    'league',
   ];
   return batchUpsert(
     client,
     {
-      table: 'ahl_schedule_games',
+      table: 'hockeytech_schedule_games',
       columns,
       keyFn: (game) => String(game.gameId),
-      onConflict: overwriteOnConflict(columns.slice(0, 1), columns.slice(1)),
+      onConflict: overwriteOnConflict(
+        ['league', columns[0]],
+        columns.slice(1, -1),
+      ),
       toParams: (game) => [
         game.gameId,
         game.hockeytechSeasonId,
@@ -119,14 +136,15 @@ async function upsertAhlScheduleGames(client, games) {
         game.homeScore,
         game.awayScore,
         toJsonParam(game.sourcePayload),
+        league,
       ],
     },
     games,
   );
 }
 
-/** Upserts AHL players from a roster. */
-async function upsertAhlPlayers(client, players) {
+/** Upserts HockeyTech players from a roster. */
+async function upsertAhlPlayers(client, players, league) {
   const columns = [
     'player_id',
     'first_name',
@@ -138,14 +156,18 @@ async function upsertAhlPlayers(client, players) {
     'birth_date',
     'headshot_url',
     'source_payload',
+    'league',
   ];
   return batchUpsert(
     client,
     {
-      table: 'ahl_players',
+      table: 'hockeytech_players',
       columns,
       keyFn: (player) => String(player.playerId),
-      onConflict: overwriteOnConflict(columns.slice(0, 1), columns.slice(1)),
+      onConflict: overwriteOnConflict(
+        ['league', columns[0]],
+        columns.slice(1, -1),
+      ),
       toParams: (player) => [
         player.playerId,
         player.firstName,
@@ -157,6 +179,7 @@ async function upsertAhlPlayers(client, players) {
         player.birthDate,
         player.headshotUrl,
         toJsonParam(player.sourcePayload),
+        league,
       ],
     },
     players,
@@ -172,10 +195,11 @@ async function replaceAhlRoster(
   hockeytechSeasonId,
   teamId,
   rosterEntries,
+  league,
 ) {
   await client.query(
-    'DELETE FROM ahl_roster_entries WHERE hockeytech_season_id = $1 AND team_id = $2',
-    [hockeytechSeasonId, teamId],
+    'DELETE FROM hockeytech_roster_entries WHERE hockeytech_season_id = $1 AND team_id = $2 AND league = $3',
+    [hockeytechSeasonId, teamId, league],
   );
   const columns = [
     'hockeytech_season_id',
@@ -184,14 +208,18 @@ async function replaceAhlRoster(
     'sweater_number',
     'position_code',
     'source_payload',
+    'league',
   ];
   return batchUpsert(
     client,
     {
-      table: 'ahl_roster_entries',
+      table: 'hockeytech_roster_entries',
       columns,
       keyFn: (rosterEntry) => String(rosterEntry.playerId),
-      onConflict: overwriteOnConflict(columns.slice(0, 3), columns.slice(3)),
+      onConflict: overwriteOnConflict(
+        ['league', ...columns.slice(0, 3)],
+        columns.slice(3, -1),
+      ),
       toParams: (rosterEntry) => [
         rosterEntry.hockeytechSeasonId,
         rosterEntry.teamId,
@@ -199,6 +227,7 @@ async function replaceAhlRoster(
         rosterEntry.sweaterNumber,
         rosterEntry.positionCode,
         toJsonParam(rosterEntry.sourcePayload),
+        league,
       ],
     },
     rosterEntries,
@@ -206,14 +235,20 @@ async function replaceAhlRoster(
 }
 
 /** A stored report payload for a HockeyTech season and team (0 = league-wide), or null. */
-async function getAhlStatReport(client, hockeytechSeasonId, teamId, report) {
+async function getAhlStatReport(
+  client,
+  hockeytechSeasonId,
+  teamId,
+  report,
+  league,
+) {
   const { rows: reportRows } = await client.query(
     `
 		SELECT payload
-		FROM ahl_team_stat_reports
-		WHERE hockeytech_season_id = $1 AND team_id = $2 AND report = $3
+		FROM hockeytech_team_stat_reports
+		WHERE hockeytech_season_id = $1 AND team_id = $2 AND report = $3 AND league = $4
 		`,
-    [hockeytechSeasonId, teamId, report],
+    [hockeytechSeasonId, teamId, report, league],
   );
   return reportRows[0]?.payload ?? null;
 }
@@ -225,22 +260,24 @@ async function upsertAhlStatReport(
   teamId,
   report,
   payload,
+  league,
 ) {
   await client.query(
     `
-		INSERT INTO ahl_team_stat_reports (hockeytech_season_id, team_id, report, payload, updated_at)
-		VALUES ($1, $2, $3, $4, now())
-		ON CONFLICT (hockeytech_season_id, team_id, report)
+		INSERT INTO hockeytech_team_stat_reports (hockeytech_season_id, team_id, report, payload, league, updated_at)
+		VALUES ($1, $2, $3, $4, $5, now())
+		ON CONFLICT (league, hockeytech_season_id, team_id, report)
 		DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()
 		`,
-    [hockeytechSeasonId, teamId, report, toJsonParam(payload)],
+    [hockeytechSeasonId, teamId, report, toJsonParam(payload), league],
   );
 }
 
-/** When any stored AHL report last changed, or null when none is stored. */
-async function getLatestAhlReportUpdate(client) {
+/** When any stored report of the league last changed, or null when none is stored. */
+async function getLatestAhlReportUpdate(client, league) {
   const { rows } = await client.query(
-    'SELECT max(updated_at) AS latest_update FROM ahl_team_stat_reports',
+    'SELECT max(updated_at) AS latest_update FROM hockeytech_team_stat_reports WHERE league = $1',
+    [league],
   );
   return rows[0]?.latest_update ?? null;
 }

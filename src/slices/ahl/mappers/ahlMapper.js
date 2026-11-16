@@ -33,10 +33,19 @@ function getSeasonGameType(feedSeason) {
   return null;
 }
 
+/** The date a season's 8-digit id follows from: the end date for exhibition seasons (when it has one), else the start date. */
+function getSeasonIdDate(feedSeason) {
+  const endDate = toFeedDate(feedSeason.end_date);
+  return getSeasonGameType(feedSeason) === GAME_TYPES.EXHIBITION && endDate
+    ? endDate
+    : feedSeason.start_date;
+}
+
 /**
  * `ahl_seasons` rows from the modulekit `seasons` view. The 8-digit season id
  * follows from the start date with the same September 1 rollover as the NHL
- * (spring playoffs belong to the season that started the autumn before).
+ * (spring playoffs belong to the season that started the autumn before);
+ * exhibition seasons use their end date, as the PWHL's start in June.
  * Seasons without a game type are left out.
  */
 function mapAhlSeasons(seasonsPayload) {
@@ -45,7 +54,7 @@ function mapAhlSeasons(seasonsPayload) {
     .map((feedSeason) => ({
       hockeytechSeasonId: toInteger(feedSeason.season_id),
       seasonId: getCurrentSeasonId(
-        new Date(`${feedSeason.start_date}T12:00:00`),
+        new Date(`${getSeasonIdDate(feedSeason)}T12:00:00`),
       ),
       gameType: getSeasonGameType(feedSeason),
       seasonName: feedSeason.season_name,

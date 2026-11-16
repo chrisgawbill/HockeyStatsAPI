@@ -64,15 +64,33 @@ function onError(error) {
   }
 }
 
-/** Logs the bound address and starts the schedule cache refresh timer (NHL, then AHL). */
+/**
+ * Logs the bound address and starts the refresh timer: the NHL schedule, then
+ * each HockeyTech league in registry order. A step that throws is logged and
+ * the next one still runs.
+ */
 function onListening() {
   const address = server.address();
   const bind =
     typeof address === 'string' ? 'pipe ' + address : 'port ' + address.port;
   debug('Listening on ' + bind);
   scheduleNextRefresh(async () => {
-    await container.scheduleService.refreshScheduleCache();
-    await container.ahlService.refreshCurrentSeason();
+    const refreshSteps = [
+      ['NHL', () => container.scheduleService.refreshScheduleCache()],
+      ...Object.entries(container.hockeytechServices).map(
+        ([league, service]) => [
+          league.toUpperCase(),
+          () => service.refreshCurrentSeason(),
+        ],
+      ),
+    ];
+    for (const [label, refresh] of refreshSteps) {
+      try {
+        await refresh();
+      } catch (error) {
+        console.error(`Scheduled ${label} refresh failed:`, error.message);
+      }
+    }
   });
 }
 
