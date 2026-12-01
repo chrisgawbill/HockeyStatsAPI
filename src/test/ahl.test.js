@@ -36,7 +36,7 @@ function makeFeedStub({ isDown = false } = {}) {
     statviewtype: 'standings.json',
   };
   return {
-    isAhlFeedConfigured: () => true,
+    isFeedConfigured: () => true,
     fetchModulekit: async (view) => {
       if (isDown) throw new Error('feed down');
       return readSiteKit(fixtureByView[view]);
@@ -199,15 +199,15 @@ test('refreshCurrentSeason caches under ahl: keys and stores the current season'
     (query) => query.sql.match(/INSERT INTO (\w+)/)?.[1],
   );
   assert.deepEqual(tablesWritten, [
-    'ahl_seasons',
-    'ahl_teams',
-    'ahl_schedule_games',
-    'ahl_team_stat_reports',
-    'ahl_team_stat_reports',
-    'ahl_team_stat_reports',
+    'hockeytech_seasons',
+    'hockeytech_teams',
+    'hockeytech_schedule_games',
+    'hockeytech_team_stat_reports',
+    'hockeytech_team_stat_reports',
+    'hockeytech_team_stat_reports',
   ]);
   const storedReports = transaction.queries
-    .filter((query) => query.sql.includes('ahl_team_stat_reports'))
+    .filter((query) => query.sql.includes('hockeytech_team_stat_reports'))
     .map((query) => query.params.slice(0, 3));
   assert.deepEqual(storedReports, [
     [94, 0, AHL_REPORTS.STANDINGS],
@@ -242,7 +242,7 @@ test('with the feed down, refresh does not throw and cached and stored data are 
 test('refreshCurrentSeason is skipped without a feed key', async () => {
   const transaction = makeTransactionStub();
   await makeService({
-    ahlApi: { ...makeFeedStub(), isAhlFeedConfigured: () => false },
+    ahlApi: { ...makeFeedStub(), isFeedConfigured: () => false },
     cache: makeCacheStub(),
     transaction,
   }).refreshCurrentSeason();

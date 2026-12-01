@@ -1,6 +1,6 @@
 const cache = require('#platform/cacheManager.js');
 const nhlApi = require('#platform/nhlApiClient.js');
-const ahlApi = require('#platform/ahlApiClient.js');
+const { createHockeytechClient } = require('#platform/ahlApiClient.js');
 const seasons = require('#platform/seasonHelper.js');
 const { runServiceTask } = require('#platform/runServiceTask.js');
 const { runAIPythonScript } = require('#platform/aiRunner.js');
@@ -42,6 +42,7 @@ const {
   createPushNotificationService,
 } = require('#slices/pushNotifications/pushNotificationService.js');
 const { createRivalryService } = require('#slices/rivalries/rivalryService.js');
+const { HOCKEYTECH_LEAGUES } = require('#slices/ahl/hockeytechLeagues.js');
 const { createAhlService } = require('#slices/ahl/ahlService.js');
 const { createAhlReadService } = require('#slices/ahl/ahlReadService.js');
 const {
@@ -54,16 +55,17 @@ const {
  * below this file reaches for a dependency it was not handed; routers receive
  * finished services and hold no domain logic of their own.
  *
- * Overrides exist for tests: pass a fake `cache`, `nhlApi` or `ahlApi` to build the whole
+ * Overrides exist for tests: pass a fake `cache`, `nhlApi` or `hockeytechApis` (feed clients keyed by league) to build the whole
  * graph against stubs without touching module state.
  *
- * @param {Partial<{ cache: any, nhlApi: any, ahlApi: any, seasons: any, runServiceTask: any, runAIPythonScript: any }>} [overrides]
+ * @param {Partial<{ cache: any, nhlApi: any, hockeytechApis: Record<string, any>, seasons: any, runServiceTask: any, runAIPythonScript: any }>} [overrides]
  */
 function createContainer(overrides = {}) {
+  const { hockeytechApis: hockeytechApiOverrides, ...platformOverrides } =
+    overrides;
   const platform = {
     cache,
     nhlApi,
-    ahlApi,
     seasons,
     runServiceTask,
     runAIPythonScript,
@@ -72,7 +74,7 @@ function createContainer(overrides = {}) {
     discordAuth,
     emailCrypto,
     sessionJwt,
-    ...overrides,
+    ...platformOverrides,
   };
 
   const playerStatsService = createPlayerStatsService(platform);
@@ -91,8 +93,29 @@ function createContainer(overrides = {}) {
   const aiSummaryService = createAiSummaryService(platform);
   const authService = createAuthService(platform);
   const boardGameStreakService = createBoardGameStreakService(platform);
-  const ahlService = createAhlService(platform);
-  const ahlReadService = createAhlReadService({ ahlService });
+  const hockeytechServices = {};
+  const hockeytechReadServices = {};
+  for (const league of Object.values(HOCKEYTECH_LEAGUES)) {
+    const ahlApi =
+      hockeytechApiOverrides?.[league.league] ??
+      createHockeytechClient({
+        league,
+        clientCode:
+          process.env[league.clientCodeEnv] || league.defaultClientCode,
+        key: process.env[league.keyEnv],
+      });
+    hockeytechServices[league.league] = createAhlService({
+      ...platform,
+      ahlApi,
+      league,
+    });
+    hockeytechReadServices[league.league] = createAhlReadService({
+      ahlService: hockeytechServices[league.league],
+      league,
+    });
+  }
+  const ahlService = hockeytechServices.ahl;
+  const ahlReadService = hockeytechReadServices.ahl;
   const afterActionReportService = createAfterActionReportService({
     ...platform,
     scheduleService,
@@ -132,6 +155,8 @@ function createContainer(overrides = {}) {
     pushNotificationService,
     rivalryService,
     rinkQuestProfileService,
+    hockeytechServices,
+    hockeytechReadServices,
     ahlService,
     ahlReadService,
   };

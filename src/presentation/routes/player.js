@@ -4,6 +4,7 @@ const {
 } = require('#presentation/middleware/validateSeason.js');
 const {
   validateLeague,
+  pickLeagueService,
   nhlOnly,
 } = require('#presentation/middleware/validateLeague.js');
 
@@ -16,12 +17,12 @@ const {
  *   GET /player/skater/faceoffs?teamId=
  *   GET /player/goalie/summary?teamId=
  *   GET /player/stats/version   -> { version }, changes when stored stats do
- * All but corsi and faceoffs also serve `league=ahl` (HockeyTech team ids).
+ * All but corsi and faceoffs also serve `league=ahl|pwhl` (HockeyTech team ids).
  */
 function createPlayerRouter({
   playerStatsService,
   statLeaderService,
-  ahlReadService,
+  hockeytechReadServices,
 }) {
   const router = express.Router();
   router.use(validateSeason, validateLeague);
@@ -29,8 +30,8 @@ function createPlayerRouter({
   router.get('/skater/statLeaders/:statIndicator', async (req, res, next) => {
     try {
       res.send(
-        req.league === 'ahl'
-          ? await ahlReadService.getLeaders(
+        req.league !== 'nhl'
+          ? await hockeytechReadServices[req.league].getLeaders(
               'skater',
               req.params.statIndicator,
               req.seasonId,
@@ -48,8 +49,8 @@ function createPlayerRouter({
   router.get('/goalie/statLeaders/:statIndicator', async (req, res, next) => {
     try {
       res.send(
-        req.league === 'ahl'
-          ? await ahlReadService.getLeaders(
+        req.league !== 'nhl'
+          ? await hockeytechReadServices[req.league].getLeaders(
               'goalie',
               req.params.statIndicator,
               req.seasonId,
@@ -66,8 +67,11 @@ function createPlayerRouter({
 
   router.get('/skater/summary', async (req, res, next) => {
     try {
-      const service =
-        req.league === 'ahl' ? ahlReadService : playerStatsService;
+      const service = pickLeagueService(
+        req,
+        playerStatsService,
+        hockeytechReadServices,
+      );
       res.send(await service.getSkaterSummary(req.query.teamId, req.seasonId));
     } catch (error) {
       next(error);
@@ -99,8 +103,11 @@ function createPlayerRouter({
 
   router.get('/goalie/summary', async (req, res, next) => {
     try {
-      const service =
-        req.league === 'ahl' ? ahlReadService : playerStatsService;
+      const service = pickLeagueService(
+        req,
+        playerStatsService,
+        hockeytechReadServices,
+      );
       res.send(await service.getGoalieSummary(req.query.teamId, req.seasonId));
     } catch (error) {
       next(error);
@@ -110,8 +117,11 @@ function createPlayerRouter({
   router.get('/stats/version', async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      const service =
-        req.league === 'ahl' ? ahlReadService : playerStatsService;
+      const service = pickLeagueService(
+        req,
+        playerStatsService,
+        hockeytechReadServices,
+      );
       res.send(await service.getStatsVersion());
     } catch (error) {
       next(error);

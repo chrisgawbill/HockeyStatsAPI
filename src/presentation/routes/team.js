@@ -4,12 +4,13 @@ const {
 } = require('#presentation/middleware/validateSeason.js');
 const {
   validateLeague,
+  pickLeagueService,
   nhlOnly,
 } = require('#presentation/middleware/validateLeague.js');
 
 /**
- * Team endpoints, all season-capable; all but lines also serve `league=ahl`
- * (AHL tri-codes and HockeyTech team ids):
+ * Team endpoints, all season-capable; all but lines also serve `league=ahl|pwhl`
+ * (tri-codes and HockeyTech team ids of that league):
  *   GET /team/roster/:triCode?season=    normalized RosterContract
  *   GET /team/lines/:triCode?season=     forward lines / D pairs / starter from the latest shift chart
  *   GET /team/schedule/:triCode?season=  `{ games }` sorted by date
@@ -23,14 +24,18 @@ function createTeamRouter({
   rosterService,
   scheduleService,
   lineService,
-  ahlReadService,
+  hockeytechReadServices,
 }) {
   const router = express.Router();
   router.use(validateSeason, validateLeague);
 
   router.get('/roster/:triCode', async (req, res, next) => {
     try {
-      const service = req.league === 'ahl' ? ahlReadService : rosterService;
+      const service = pickLeagueService(
+        req,
+        rosterService,
+        hockeytechReadServices,
+      );
       res.send(await service.getRoster(req.params.triCode, req.seasonId));
     } catch (error) {
       next(error);
@@ -47,7 +52,11 @@ function createTeamRouter({
 
   router.get('/schedule/:triCode', async (req, res, next) => {
     try {
-      const service = req.league === 'ahl' ? ahlReadService : scheduleService;
+      const service = pickLeagueService(
+        req,
+        scheduleService,
+        hockeytechReadServices,
+      );
       res.send(await service.getTeamSchedule(req.params.triCode, req.seasonId));
     } catch (error) {
       next(error);
@@ -56,7 +65,11 @@ function createTeamRouter({
 
   router.get('/:teamId?', async (req, res, next) => {
     try {
-      const service = req.league === 'ahl' ? ahlReadService : teamService;
+      const service = pickLeagueService(
+        req,
+        teamService,
+        hockeytechReadServices,
+      );
       res.send(await service.getTeamSummary(req.params.teamId, req.seasonId));
     } catch (error) {
       next(error);

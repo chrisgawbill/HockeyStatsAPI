@@ -1,6 +1,8 @@
 const express = require('express');
 const { requireAuth } = require('#presentation/middleware/requireAuth.js');
-const { validateLeague } = require('#presentation/middleware/validateLeague.js');
+const {
+  validateFavoriteLeague,
+} = require('#presentation/middleware/validateLeague.js');
 
 /**
  * Favorite teams of both leagues, behind requireAuth. The routes with a
@@ -13,7 +15,7 @@ const { validateLeague } = require('#presentation/middleware/validateLeague.js')
  */
 function createFavoritesRouter({ afterActionReportService }) {
   const router = express.Router();
-  router.use(requireAuth, validateLeague);
+  router.use(requireAuth, validateFavoriteLeague);
 
   router.get('/', async (req, res, next) => {
     try {

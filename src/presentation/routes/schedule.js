@@ -5,6 +5,7 @@ const {
 } = require('#presentation/middleware/validateSeason.js');
 const {
   validateLeague,
+  pickLeagueService,
   nhlOnly,
 } = require('#presentation/middleware/validateLeague.js');
 const {
@@ -16,18 +17,18 @@ const { assertBearerSecret } = require('#platform/bearerSecret.js');
 const GAME_ID_PATTERN = /^\d{10}$/;
 
 /**
- * Schedule endpoints (`league=ahl` where noted, else NHL-only: 404):
- *   GET /schedule/?season=          season schedule as `{ games }` (AHL too)
+ * Schedule endpoints (`league=ahl|pwhl` where noted, else NHL-only: 404):
+ *   GET /schedule/?season=          season schedule as `{ games }` (AHL, PWHL too)
  *   GET /schedule/landing/:gameID   raw gamecenter landing payload
  *   GET /schedule/playbyplay/:gameID  shots and goals as a PlayByPlayContract
- *   GET /schedule/:gameID           raw gamecenter boxscore payload (AHL:
+ *   GET /schedule/:gameID           raw gamecenter boxscore payload (AHL, PWHL:
  *                                   the boxscore fields the web app reads)
  *   POST /schedule/poll             Bearer CRON_SECRET; league-wide live poll
  *                                   -> { polled, live, final, failed }
  */
 function createScheduleRouter({
   scheduleService,
-  ahlReadService,
+  hockeytechReadServices,
   pollRateLimiter = defaultPollRateLimiter,
 }) {
   const router = express.Router();
@@ -43,7 +44,11 @@ function createScheduleRouter({
 
   router.get('/', validateSeason, validateLeague, async (req, res, next) => {
     try {
-      const service = req.league === 'ahl' ? ahlReadService : scheduleService;
+      const service = pickLeagueService(
+        req,
+        scheduleService,
+        hockeytechReadServices,
+      );
       res.send(await service.getSeasonSchedule(req.seasonId));
     } catch (error) {
       next(error);
@@ -71,7 +76,11 @@ function createScheduleRouter({
 
   router.get('/:gameID', validateLeague, async (req, res, next) => {
     try {
-      const service = req.league === 'ahl' ? ahlReadService : scheduleService;
+      const service = pickLeagueService(
+        req,
+        scheduleService,
+        hockeytechReadServices,
+      );
       res.send(await service.getGameBoxscore(req.params.gameID));
     } catch (error) {
       next(error);

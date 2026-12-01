@@ -10,8 +10,8 @@
 const { toInteger, toNumber } = require('#platform/fieldValue.js');
 const { GAME_TYPES, mapAhlTeams } = require('#slices/ahl/mappers/ahlMapper.js');
 
-/** NHL position codes for HockeyTech's wing spellings; C, D, G and F pass through. */
-const POSITION_CODES = { LW: 'L', RW: 'R' };
+/** NHL position codes for HockeyTech's wing and defense spellings (the PWHL sends LD and RD); C, D, G and F pass through. */
+const POSITION_CODES = { LW: 'L', RW: 'R', LD: 'D', RD: 'D' };
 const toPositionCode = (position) =>
   POSITION_CODES[position] ?? position ?? null;
 
@@ -72,11 +72,27 @@ function countOtLosses(row) {
 }
 
 /**
+ * Points over the points available (`pointsPerGame` x games played), rounded
+ * to the 5 decimals of the feed's `percentage_full`, which assumes 2 points a
+ * game. Without games played the feed's value stays.
+ */
+function toPointPercentage(row, pointsPerGame) {
+  const gamesPlayed = toInteger(row.games_played);
+  const points = toInteger(row.points);
+  if (!gamesPlayed || points === null) return toNumber(row.percentage_full);
+  return Math.round((points / (pointsPerGame * gamesPlayed)) * 1e5) / 1e5;
+}
+
+/**
  * StandingsTeamContract rows from the conference standings view. Division
  * rank is the order within the division across its conference's list; the
  * AHL has no wild card or last-10 league rank.
  */
-function mapAhlStandings(standingsPayload, teamsPayload) {
+function mapAhlStandings(
+  standingsPayload,
+  teamsPayload,
+  { pointsPerGame = 2 } = {},
+) {
   const teamsById = indexTeamsById(teamsPayload);
   const divisionCounts = new Map();
   return listStandingsRows(standingsPayload).map((row) => {
@@ -93,7 +109,7 @@ function mapAhlStandings(standingsPayload, teamsPayload) {
       losses: toInteger(row.losses),
       otLosses: countOtLosses(row),
       points: toInteger(row.points),
-      pointPctg: toNumber(row.percentage_full),
+      pointPctg: toPointPercentage(row, pointsPerGame),
       leagueSequence: toInteger(row.overall_rank),
       conferenceSequence: toInteger(row.rank),
       divisionSequence,
@@ -109,7 +125,12 @@ function mapAhlStandings(standingsPayload, teamsPayload) {
  * for one HockeyTech team id or every team. Shots and faceoffs are not in
  * the feed's standings.
  */
-function mapAhlTeamSummary(standingsPayload, seasonId, teamId) {
+function mapAhlTeamSummary(
+  standingsPayload,
+  seasonId,
+  teamId,
+  { pointsPerGame = 2 } = {},
+) {
   return listStandingsRows(standingsPayload)
     .filter((row) => !teamId || row.team_id === String(teamId))
     .map((row) => {
@@ -127,7 +148,7 @@ function mapAhlTeamSummary(standingsPayload, seasonId, teamId) {
         otLosses: countOtLosses(row),
         penaltyKillNetPct: null,
         penaltyKillPct: percentToFraction(row.penalty_kill_pct),
-        pointPct: toNumber(row.percentage_full),
+        pointPct: toPointPercentage(row, pointsPerGame),
         points: toInteger(row.points),
         powerPlayNetPct: null,
         powerPlayPct: percentToFraction(row.power_play_pct),
@@ -157,7 +178,7 @@ function toGameState(feedGame) {
 /** REG, OT or SO once a game has started, else null. */
 function toPeriodType(feedGame) {
   if (feedGame.started !== '1') return null;
-  if (feedGame.shootout === '1') return 'SO';
+  if (feedGame.shootout && feedGame.shootout !== '0') return 'SO';
   return feedGame.overtime === '1' ? 'OT' : 'REG';
 }
 
@@ -426,10 +447,10 @@ function mapBoxscoreTeamStats(feedTeam) {
   const skaters = feedTeam.skaters ?? [];
   return {
     forwards: skaters
-      .filter((skater) => skater.info.position !== 'D')
+      .filter((skater) => toPositionCode(skater.info.position) !== 'D')
       .map(mapBoxscoreSkater),
     defense: skaters
-      .filter((skater) => skater.info.position === 'D')
+      .filter((skater) => toPositionCode(skater.info.position) === 'D')
       .map(mapBoxscoreSkater),
     goalies: (feedTeam.goalies ?? []).map((goalie) =>
       mapBoxscoreGoalie(goalie, feedTeam.goalieLog),

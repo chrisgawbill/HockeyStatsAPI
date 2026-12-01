@@ -4,20 +4,25 @@ const {
 } = require('#presentation/middleware/validateSeason.js');
 const {
   validateLeague,
+  pickLeagueService,
 } = require('#presentation/middleware/validateLeague.js');
 
 /**
  * GET /standings/?season=&league=
  * Reads the validated season from `req.seasonId` and returns whatever the
- * standings service (or the AHL read service for `league=ahl`) produces. No
+ * standings service (or the HockeyTech read service of `league=ahl|pwhl`) produces. No
  * fetching, caching, or mapping lives here.
  */
-function createStandingsRouter({ standingsService, ahlReadService }) {
+function createStandingsRouter({ standingsService, hockeytechReadServices }) {
   const router = express.Router();
 
   router.get('/', validateSeason, validateLeague, async (req, res, next) => {
     try {
-      const service = req.league === 'ahl' ? ahlReadService : standingsService;
+      const service = pickLeagueService(
+        req,
+        standingsService,
+        hockeytechReadServices,
+      );
       res.send(await service.getStandings(req.seasonId));
     } catch (error) {
       next(error);

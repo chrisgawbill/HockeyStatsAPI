@@ -44,7 +44,7 @@ function makeFeedStub() {
   };
   return {
     calls,
-    isAhlFeedConfigured: () => true,
+    isFeedConfigured: () => true,
     fetchModulekit: async (view, params) => {
       calls.push({ view, params });
       if (view === 'teamsbyseason') {
@@ -106,7 +106,7 @@ function makeApp() {
   const { ahlApi, ahlReadService } = makeAhlReadService();
   const nhl = makeNhlStub();
   const services = {
-    ahlReadService,
+    hockeytechReadServices: { ahl: ahlReadService },
     standingsService: nhl,
     scheduleService: nhl,
     teamService: nhl,
