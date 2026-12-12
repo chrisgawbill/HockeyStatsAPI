@@ -7,11 +7,13 @@ const {
 /**
  * Favorite teams of both leagues, behind requireAuth. The routes with a
  * tri-code take `?league=nhl|ahl` (default nhl):
- *   GET    /api/favorites            -> { favorites: [{ league, triCode, since, pushMuted, tier, label }] }
+ *   GET    /api/favorites            -> { favorites: [{ league, triCode, since, pushMuted, tier, label, isPrimary }] }
  *   PATCH  /api/favorites/:triCode   body { tier?, label? } -> { favorites }
  *   PUT    /api/favorites/:triCode   -> { favorites }
  *   DELETE /api/favorites/:triCode   -> { favorites }
  *   PUT    /api/favorites/:triCode/push-mute  body { muted } -> { favorites }
+ *   PUT    /api/favorites/:triCode/primary    -> { favorites } (the only primary; NHL only)
+ *   DELETE /api/favorites/:triCode/primary    -> { favorites }
  */
 function createFavoritesRouter({ afterActionReportService }) {
   const router = express.Router();
@@ -63,6 +65,34 @@ function createFavoritesRouter({ afterActionReportService }) {
           req.userId,
           req.params.triCode,
           (req.body || {}).muted,
+          req.league,
+        ),
+      );
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.put('/:triCode/primary', async (req, res, next) => {
+    try {
+      res.send(
+        await afterActionReportService.setPrimary(
+          req.userId,
+          req.params.triCode,
+          req.league,
+        ),
+      );
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.delete('/:triCode/primary', async (req, res, next) => {
+    try {
+      res.send(
+        await afterActionReportService.clearPrimary(
+          req.userId,
+          req.params.triCode,
           req.league,
         ),
       );

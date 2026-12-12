@@ -131,6 +131,7 @@ function mapFavoriteRow(favoriteRow) {
     pushMuted: Boolean(favoriteRow.push_muted),
     tier: favoriteRow.tier ?? DEFAULT_FAVORITE_TIER,
     label: favoriteRow.label ?? null,
+    isPrimary: Boolean(favoriteRow.is_primary),
   };
 }
 
@@ -299,6 +300,41 @@ function createAfterActionReportService({
           `You can favorite at most ${MAX_FAVORITE_TEAMS} teams.`,
         );
       }
+      return { favorites: await listFavorites(userId) };
+    },
+
+    /**
+     * Makes a favorite the user's only primary team and returns the updated
+     * favorites; 404 when not a favorite, 409 for an AHL favorite (the team
+     * card it drives is NHL only).
+     */
+    async setPrimary(userId, triCode, league = 'nhl') {
+      const validTriCode = parseTriCode(triCode, league);
+      if (league !== 'nhl') {
+        throw createError(409, 'Only an NHL favorite can be primary.');
+      }
+      const isFavorite = await withTransaction((client) =>
+        repository.setPrimaryFavoriteTeam(client, {
+          userId,
+          triCode: validTriCode,
+          league,
+        }),
+      );
+      if (!isFavorite) throw createError(404, 'Team is not a favorite.');
+      return { favorites: await listFavorites(userId) };
+    },
+
+    /** Clears a favorite's primary flag and returns the updated favorites; 404 when not a favorite. */
+    async clearPrimary(userId, triCode, league = 'nhl') {
+      const validTriCode = parseTriCode(triCode, league);
+      const updatedRowCount = await withTransaction((client) =>
+        repository.clearPrimaryFavoriteTeam(client, {
+          userId,
+          triCode: validTriCode,
+          league,
+        }),
+      );
+      if (!updatedRowCount) throw createError(404, 'Team is not a favorite.');
       return { favorites: await listFavorites(userId) };
     },
 

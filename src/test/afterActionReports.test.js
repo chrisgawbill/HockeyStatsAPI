@@ -194,6 +194,44 @@ function fakeStore() {
         if (changeLabel) favoriteRow.label = label;
         return { rows: [], rowCount: 1 };
       }
+      if (sql.includes('SELECT 1 FROM favorite_teams')) {
+        const [user_id, triCode, league] = params;
+        const rowCount = favorites.filter(
+          (favorite) =>
+            favorite.user_id === user_id &&
+            favorite.team_tri_code === triCode &&
+            favorite.league === league,
+        ).length;
+        return { rows: [], rowCount };
+      }
+      if (sql.includes('SET is_primary = false') && sql.includes('AND is_primary')) {
+        const [user_id, triCode, league] = params;
+        for (const favorite of favorites) {
+          const isTarget = favorite.team_tri_code === triCode && favorite.league === league;
+          if (favorite.user_id === user_id && favorite.is_primary && !isTarget) {
+            favorite.is_primary = false;
+          }
+        }
+        return { rows: [] };
+      }
+      if (sql.includes('SET is_primary')) {
+        const [user_id, triCode, league] = params;
+        const favoriteRow = favorites.find(
+          (favorite) =>
+            favorite.user_id === user_id &&
+            favorite.team_tri_code === triCode &&
+            favorite.league === league,
+        );
+        if (!favoriteRow) return { rows: [], rowCount: 0 };
+        favoriteRow.is_primary = sql.includes('SET is_primary = true');
+        if (
+          favorites.filter((favorite) => favorite.user_id === user_id && favorite.is_primary)
+            .length > 1
+        ) {
+          throw new Error('duplicate key value violates favorite_teams_one_primary_per_user');
+        }
+        return { rows: [], rowCount: 1 };
+      }
       if (sql.includes('SELECT game_id')) {
         return {
           rows: params[1]
@@ -533,6 +571,7 @@ test('PATCH /api/favorites/:triCode requires a session and returns the full list
     pushMuted: false,
     tier: 'diehard',
     label: 'Home',
+    isPrimary: false,
   });
   const got = await request(app, '/api/favorites', { headers });
   assert.deepEqual(got.body, ok.body);
@@ -582,4 +621,88 @@ test('API-AHL-03 Verify: favorite teams share the cap of 5 across leagues, key o
     afterRemoval.favorites.map((favorite) => `${favorite.league}:${favorite.triCode}`),
     ['nhl:TOR', 'nhl:MTL', 'nhl:BOS', 'ahl:BEL'],
   );
+});
+
+function primaryTriCodes(favorites) {
+  return favorites.filter((favorite) => favorite.isPrimary).map((favorite) => favorite.triCode);
+}
+
+test('API-TEAMCARD-01 Verify: setting B after A leaves only B primary', async () => {
+  const { service } = buildService();
+  await service.addFavorite(7, 'TOR');
+  await service.addFavorite(7, 'MTL');
+  const fresh = await service.listFavorites(7);
+  assert.deepEqual(primaryTriCodes(fresh), [], 'nothing is primary by default');
+
+  const afterA = await service.setPrimary(7, 'tor');
+  assert.deepEqual(primaryTriCodes(afterA.favorites), ['TOR']);
+  const afterB = await service.setPrimary(7, 'MTL');
+  assert.deepEqual(primaryTriCodes(afterB.favorites), ['MTL']);
+  const again = await service.setPrimary(7, 'MTL');
+  assert.deepEqual(primaryTriCodes(again.favorites), ['MTL'], 'setting it twice is harmless');
+});
+
+test('API-TEAMCARD-01 Verify: clearing and unfavoriting leave no primary', async () => {
+  const { service } = buildService();
+  await service.addFavorite(7, 'TOR');
+  await service.setPrimary(7, 'TOR');
+  const cleared = await service.clearPrimary(7, 'TOR');
+  assert.deepEqual(primaryTriCodes(cleared.favorites), []);
+
+  await service.setPrimary(7, 'TOR');
+  await service.removeFavorite(7, 'TOR');
+  await service.addFavorite(7, 'TOR');
+  assert.deepEqual(primaryTriCodes(await service.listFavorites(7)), [], 'refavoriting does not restore it');
+});
+
+test('API-TEAMCARD-01 Verify: primary is per user and needs an NHL favorite', async () => {
+  const { service } = buildService();
+  await service.addFavorite(7, 'TOR');
+  await service.addFavorite(8, 'MTL');
+  await service.addFavorite(7, 'BEL', 'ahl');
+  await service.setPrimary(7, 'TOR');
+  await service.setPrimary(8, 'MTL');
+  assert.deepEqual(primaryTriCodes(await service.listFavorites(7)), ['TOR']);
+  assert.deepEqual(primaryTriCodes(await service.listFavorites(8)), ['MTL']);
+
+  await assert.rejects(service.setPrimary(7, 'MTL'), { status: 404 });
+  await assert.rejects(service.clearPrimary(7, 'MTL'), { status: 404 });
+  await assert.rejects(service.setPrimary(7, 'BEL', 'ahl'), { status: 409 });
+  await assert.rejects(service.setPrimary(7, 'TORONTO'), { status: 400 });
+  assert.deepEqual(primaryTriCodes(await service.listFavorites(7)), ['TOR']);
+});
+
+test('API-TEAMCARD-01 Verify: primary routes need a session and return the full list', async () => {
+  const { service } = buildService();
+  const app = makeTestApp(
+    '/api/favorites',
+    createFavoritesRouter({ afterActionReportService: service }),
+  );
+  const headers = authHeaders(7);
+  assert.equal((await request(app, '/api/favorites/TOR/primary', { method: 'PUT' })).status, 401);
+  assert.equal(
+    (await request(app, '/api/favorites/TOR/primary', { method: 'PUT', headers })).status,
+    404,
+  );
+  await request(app, '/api/favorites/TOR', { method: 'PUT', headers });
+  await request(app, '/api/favorites/BEL?league=ahl', { method: 'PUT', headers });
+
+  const set = await request(app, '/api/favorites/TOR/primary', { method: 'PUT', headers });
+  assert.equal(set.status, 200);
+  assert.deepEqual(Object.keys(set.body), ['favorites']);
+  assert.deepEqual(primaryTriCodes(set.body.favorites), ['TOR']);
+  assert.equal(
+    (await request(app, '/api/favorites/BEL/primary?league=ahl', { method: 'PUT', headers })).status,
+    409,
+  );
+  assert.equal(
+    (await request(app, '/api/favorites/TOR/primary?league=xyz', { method: 'PUT', headers })).status,
+    400,
+  );
+
+  const cleared = await request(app, '/api/favorites/TOR/primary', { method: 'DELETE', headers });
+  assert.equal(cleared.status, 200);
+  assert.deepEqual(primaryTriCodes(cleared.body.favorites), []);
+  const listed = await request(app, '/api/favorites', { headers });
+  assert.ok(listed.body.favorites.every((favorite) => favorite.isPrimary === false));
 });
