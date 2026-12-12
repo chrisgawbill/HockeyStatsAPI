@@ -70,6 +70,17 @@ function createStandingsService({ nhlApi, cache, seasons }) {
         .filter(Boolean);
       return { ...standingsPayload, standings };
     },
+
+    /**
+     * The current season's raw standings rows straight from the NHL, skipping
+     * the 24-hour cache, for the nightly playoff odds run.
+     */
+    async fetchCurrentStandingsRows() {
+      const standingsPayload = await fetchStandings(
+        seasons.getCurrentSeasonId(),
+      );
+      return standingsPayload.standings ?? [];
+    },
   };
 }
 
