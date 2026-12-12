@@ -77,11 +77,15 @@ function createMemoryRepository(rows = {}, draftRows = {}) {
     Object.entries(draftRows).map(([year, payload]) => [Number(year), payload]),
   );
   const reference = seedRows();
+  const draftRecords = new Map();
+  const rights = new Map();
   return {
     table,
     drafts,
     reference,
     referenceReads: 0,
+    draftRecords,
+    rights,
     async readScoringReference() {
       this.referenceReads += 1;
       return reference;
@@ -120,6 +124,24 @@ function createMemoryRepository(rows = {}, draftRows = {}) {
       const before = reference[list].length;
       reference[list] = reference[list].filter((entry) => entry[field] !== key);
       return reference[list].length < before;
+    },
+    async readDraftRecords() {
+      return [...draftRecords.entries()].map(([draftYear, row]) => ({
+        draft_year: draftYear,
+        ...row,
+      }));
+    },
+    async saveDraftRecords(client, { draftYear, fetchedAt, payload }) {
+      draftRecords.set(draftYear, { fetched_at: new Date(fetchedAt), payload });
+    },
+    async listRightsHeldBy(client, triCode) {
+      return [...rights.entries()]
+        .filter(([, holder]) => holder === triCode)
+        .map(([playerId]) => playerId);
+    },
+    async saveRights(client, entries) {
+      for (const { playerId, triCode } of entries)
+        rights.set(playerId, triCode);
     },
     async readDraftYears(client, draftYears) {
       return draftYears
@@ -164,6 +186,17 @@ function createNhlStub(routes) {
         if (typeof route === 'function') return { data: route() };
         if (route === undefined) throw httpError(404);
         return { data: route };
+      },
+    },
+    // records.nhl.com: `/records/draft/{year}` in `routes`; none is no picks.
+    axiosNhlRecords: {
+      async get(path, { params } = {}) {
+        const year = /draftYear=(\d+)/.exec(params?.cayenneExp ?? '')?.[1];
+        const key = `/records${path}/${year}`;
+        calls.push(key);
+        const route = routes[key];
+        if (typeof route === 'function') return { data: route() };
+        return { data: route ?? { data: [] } };
       },
     },
   };
@@ -331,7 +364,8 @@ test('API-TEAMCARD-02 Verify: missing source fields map to null', () => {
     youngPlayers: [],
   });
   assert.deepEqual(
-    mapTeamProspects(storedRow({ prospects: { forwards: [] } })).prospects,
+    mapTeamProspects(storedRow({ prospects: { forwards: [] }, landings: {} }))
+      .prospects,
     [],
   );
 });
@@ -747,4 +781,132 @@ test('API-TEAMCARD-07 Verify: young players are those on the NHL roster now; old
   assert.deepEqual(ids(result.prospects), [8483424, 8484448, 8485598]);
   assert.deepEqual(result.youngPlayers, [], 'Fowler, 22, is over 21');
   assert.ok(result.prospects.every((prospect) => prospect.age <= 22));
+});
+
+/** A records.nhl.com draft payload with the given picks. */
+function draftRecords(picks) {
+  return {
+    data: picks.map(([playerId, triCode]) => ({ playerId, triCode })),
+    total: picks.length,
+  };
+}
+
+/** A minimal player landing held by `triCode`. */
+function landingHeldBy(playerId, triCode, lastName) {
+  return {
+    playerId,
+    currentTeamAbbrev: triCode,
+    firstName: { default: 'Test' },
+    lastName: { default: lastName },
+    position: 'C',
+    birthDate: '2007-01-01',
+    headshot: `${playerId}.png`,
+    seasonTotals: [],
+  };
+}
+
+test('API-TEAMCARD-09 Verify: the pool adds draft-record picks the team still holds', async () => {
+  const repository = createMemoryRepository();
+  const { service, nhlApi } = createService({
+    teams: ['MTL', 'DET', 'UTA'],
+    repository,
+    routes: {
+      ...landingRoutes(),
+      '/prospects/MTL': PROSPECTS,
+      // Arizona's 2023 pick is Utah's now; MTL's 2024 pick was traded to DET.
+      '/records/draft/2023': draftRecords([[9003, 'ARI']]),
+      '/records/draft/2024': draftRecords([
+        [9001, 'MTL'],
+        [9002, 'MTL'],
+        [9004, 'MTL'],
+        [9005, 'MTL'],
+      ]),
+      '/player/9001/landing': landingHeldBy(9001, 'MTL', 'Kept'),
+      '/player/9002/landing': landingHeldBy(9002, 'DET', 'Traded'),
+      '/player/9003/landing': landingHeldBy(9003, 'UTA', 'Moved'),
+      '/player/9004/landing': landingHeldBy(9004, null, 'Unsigned'),
+      '/player/9005/landing': () => {
+        throw httpError(500);
+      },
+    },
+  });
+  const result = await service.refreshDueTeams();
+  assert.deepEqual(
+    result.failed,
+    [],
+    'a failed extra lookup never fails a team',
+  );
+
+  // Eight draft years, each fetched once.
+  const recordCalls = nhlApi.calls.filter((call) =>
+    call.startsWith('/records'),
+  );
+  assert.deepEqual(
+    recordCalls,
+    [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].map(
+      (year) => `/records/draft/${year}`,
+    ),
+  );
+
+  // Both lists: the pool is checked here, not the young players split.
+  const names = (triCode) => {
+    const mapped = mapTeamProspects(
+      repository.table.get(triCode),
+      {},
+      {
+        todayMs: NOW,
+      },
+    );
+    return [...mapped.prospects, ...mapped.youngPlayers].map(
+      (prospect) => prospect.name,
+    );
+  };
+  const mtl = names('MTL');
+  assert.ok(mtl.includes('Test Kept'), 'a pick NHL does not list');
+  assert.equal(mtl.length, Object.keys(LANDINGS).length + 1);
+  assert.ok(!mtl.includes('Test Traded') && !mtl.includes('Test Unsigned'));
+  assert.deepEqual(names('UTA'), ['Test Moved'], "Arizona's pick, Utah's now");
+  assert.equal(repository.rights.get(9002), 'DET');
+
+  // DET's next refresh looks up the player it holds now.
+  repository.table.delete('DET');
+  await service.refreshDueTeams();
+  assert.deepEqual(names('DET'), ['Test Traded']);
+
+  // Within six days the draft records are not fetched again.
+  const before = nhlApi.calls.length;
+  repository.table.delete('DET');
+  await service.refreshDueTeams();
+  assert.ok(
+    !nhlApi.calls.slice(before).some((call) => call.startsWith('/records')),
+  );
+});
+
+test('API-TEAMCARD-09 Verify: stored landings NHL does not list map like listed ones', () => {
+  const row = storedRow({
+    prospects: { forwards: [], defensemen: [], goalies: [] },
+    landings: { 9001: landingHeldBy(9001, 'MTL', 'Kept') },
+  });
+  assert.deepEqual(mapTeamProspects(row, {}, { todayMs: NOW }).prospects, [
+    {
+      rank: 1,
+      playerId: 9001,
+      name: 'Test Kept',
+      position: 'C',
+      birthDate: '2007-01-01',
+      headshot: '9001.png',
+      currentTeam: null,
+      currentLeague: null,
+      draftYear: null,
+      draftRound: null,
+      draftOverall: null,
+      draftDate: null,
+      age: 19,
+      currentSeason: null,
+      score: 0,
+      rankBasis: 'performance',
+      alwaysListed: false,
+      nhlEquivalentPoints: null,
+    },
+  ]);
 });

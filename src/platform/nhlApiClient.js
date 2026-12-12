@@ -17,6 +17,12 @@ const axiosNhlGoalie = axios.create({
   timeout: 10000,
 });
 
+/** NHL records API: draft records with player ids (API-TEAMCARD-09). */
+const axiosNhlRecords = axios.create({
+  baseURL: 'https://records.nhl.com/site/api',
+  timeout: 15000,
+});
+
 const axiosNhlShifts = axios.create({
   baseURL: 'https://api.nhle.com/stats/rest/en',
   timeout: 10000,
@@ -28,4 +34,5 @@ module.exports = {
   axiosNhlStats,
   axiosNhlGoalie,
   axiosNhlShifts,
+  axiosNhlRecords,
 };

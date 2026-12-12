@@ -170,6 +170,53 @@ async function removeReferenceRow(client, kind, key) {
   return result.rowCount > 0;
 }
 
+/** Stored draft record payloads: `[{ draft_year, fetched_at, payload }]`. */
+async function readDraftRecords(client) {
+  const { rows } = await client.query(
+    'SELECT draft_year, fetched_at, payload FROM draft_records ORDER BY draft_year',
+  );
+  return rows;
+}
+
+/** Stores (or replaces) one draft year's raw records payload. */
+async function saveDraftRecords(client, { draftYear, fetchedAt, payload }) {
+  await client.query(
+    `
+		INSERT INTO draft_records (draft_year, fetched_at, payload)
+		VALUES ($1, $2, $3::jsonb)
+		ON CONFLICT (draft_year) DO UPDATE SET
+			fetched_at = EXCLUDED.fetched_at,
+			payload = EXCLUDED.payload
+		`,
+    [draftYear, fetchedAt, JSON.stringify(payload)],
+  );
+}
+
+/** Player ids last seen held by this team though another team drafted them. */
+async function listRightsHeldBy(client, triCode) {
+  const { rows } = await client.query(
+    'SELECT player_id FROM prospect_rights WHERE tri_code = $1',
+    [triCode],
+  );
+  return rows.map((row) => row.player_id);
+}
+
+/** Records who holds each player now: `[{ playerId, triCode }]`. */
+async function saveRights(client, rights) {
+  for (const { playerId, triCode } of rights) {
+    await client.query(
+      `
+			INSERT INTO prospect_rights (player_id, tri_code, updated_at)
+			VALUES ($1, $2, now())
+			ON CONFLICT (player_id) DO UPDATE SET
+				tri_code = EXCLUDED.tri_code,
+				updated_at = now()
+			`,
+      [playerId, triCode],
+    );
+  }
+}
+
 module.exports = {
   readScoringReference,
   saveLeagueFactor,
@@ -177,6 +224,10 @@ module.exports = {
   saveScoreSetting,
   saveBenchmark,
   removeReferenceRow,
+  readDraftRecords,
+  saveDraftRecords,
+  listRightsHeldBy,
+  saveRights,
   readTeamProspects,
   listFetchTimes,
   saveTeamProspects,

@@ -224,6 +224,28 @@ function ageOn(birthDate, todayMs) {
 }
 
 /**
+ * Every player in a stored row's pool (API-TEAMCARD-09): NHL's prospects
+ * list first, then each stored landing the list leaves out (players found
+ * through the draft records or rights moves), in the prospects list's entry
+ * shape.
+ */
+function listPoolProspects(row) {
+  const listed = listProspects(row?.prospects);
+  const listedIds = new Set(listed.map((prospect) => String(prospect.id)));
+  const extras = Object.entries(row?.landings ?? {})
+    .filter(([id, landing]) => landing && !listedIds.has(id))
+    .map(([id, landing]) => ({
+      id: Number(id),
+      firstName: landing.firstName,
+      lastName: landing.lastName,
+      positionCode: landing.position,
+      birthDate: landing.birthDate,
+      headshot: landing.headshot,
+    }));
+  return [...listed, ...extras];
+}
+
+/**
  * A stored row in the route's shape: `{ updatedAt, prospects, youngPlayers }`,
  * each list ranked by the blended score (API-TEAMCARD-07).
  *
@@ -251,7 +273,7 @@ function mapTeamProspects(
   const latestDraftYear = findLatestDraftYear(todayMs);
   const prospects = [];
   const youngPlayers = [];
-  for (const prospect of listProspects(row.prospects)) {
+  for (const prospect of listPoolProspects(row)) {
     const mapped = mapProspect(
       prospect,
       landings[String(prospect.id)],
@@ -291,6 +313,7 @@ module.exports = {
   mapProspect,
   mapTeamProspects,
   listProspectIds,
+  listPoolProspects,
   listDraftYears,
   readDraftStartDate,
   mapCurrentSeason,

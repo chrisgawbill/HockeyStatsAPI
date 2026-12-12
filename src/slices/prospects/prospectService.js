@@ -13,8 +13,18 @@ const {
 
 /** A stored copy younger than this is not refreshed again. */
 const REFRESH_AFTER_MS = 6 * 24 * 60 * 60 * 1000;
-/** Teams refreshed per dispatch call, to stay inside the notifier's 50 s timeout. */
-const TEAMS_PER_CALL = 8;
+/**
+ * Teams refreshed per dispatch call, to stay inside the notifier's 50 s
+ * timeout. A team is about 70-90 landings with the draft records' picks.
+ */
+const TEAMS_PER_CALL = 4;
+/** The pool's draft years: the latest draft and this many before it. */
+const DRAFT_YEARS_BACK = 7;
+/**
+ * Draft records name the drafting team as it was then. Arizona's picks
+ * belong to Utah now.
+ */
+const DRAFT_TEAM_ALIASES = { ARI: 'UTA' };
 /** Landing lookups in flight at once for one team. */
 const LANDING_CONCURRENCY = 6;
 const TRI_CODE_PATTERN = /^[A-Z]{3}$/;
@@ -62,6 +72,27 @@ function requireNumber(value, what) {
     throw createError(400, `${what} must be a number.`);
   }
   return number;
+}
+
+/** The most recent NHL draft: this year's from July on, else last year's. */
+function findLatestDraftYear(todayMs) {
+  const today = new Date(todayMs);
+  return today.getUTCMonth() >= 6
+    ? today.getUTCFullYear()
+    : today.getUTCFullYear() - 1;
+}
+
+/** Player ids a team drafted, from stored records.nhl.com draft payloads. */
+function listDraftedIds(draftRecordRows, triCode) {
+  return draftRecordRows.flatMap((row) =>
+    (row.payload?.data ?? [])
+      .filter(
+        (pick) =>
+          pick.playerId &&
+          (DRAFT_TEAM_ALIASES[pick.triCode] ?? pick.triCode) === triCode,
+      )
+      .map((pick) => pick.playerId),
+  );
 }
 
 function isNotFound(error) {
@@ -170,17 +201,40 @@ function createProspectService({
   }
 
   /**
-   * Fetches and stores one team. A landing that fails is taken from the
-   * previous copy; with no previous copy the team fails and keeps nothing
-   * new, so a half-fetched team never replaces a good one. A landing NHL
-   * answers 404 for is left out (its fields map to null).
+   * Fetches and stores one team. The pool (API-TEAMCARD-09) is NHL's
+   * prospects list, the team's picks in the stored draft records, and
+   * players last seen held by the team; every one is looked up by its
+   * player landing.
+   *
+   * - A listed prospect's landing that fails is taken from the previous
+   *   copy; with no previous copy the team fails and keeps nothing new, so
+   *   a half-fetched team never replaces a good one. NHL's 404 for a landing
+   *   leaves the player out (fields map to null).
+   * - Any other candidate is kept only while its landing's
+   *   `currentTeamAbbrev` is this team. One held by another team is
+   *   recorded in `prospect_rights` for that team's next refresh. A failed
+   *   lookup uses the previous copy, else skips the player this time.
    */
   async function refreshTeam(triCode) {
     const prospects = await fetchProspectsList(triCode);
-    const previous = await readStored(triCode);
+    const [previous, draftRecordRows, heldIds] = await withTransaction(
+      async (client) => [
+        await repository.readTeamProspects(client, triCode),
+        await repository.readDraftRecords(client),
+        await repository.listRightsHeldBy(client, triCode),
+      ],
+    );
     const previousLandings = previous?.landings ?? {};
+    const listedIds = new Set(listProspectIds(prospects).map(Number));
+    const candidateIds = [
+      ...new Set([
+        ...listedIds,
+        ...listDraftedIds(draftRecordRows, triCode).map(Number),
+        ...heldIds.map(Number),
+      ]),
+    ];
     const landingEntries = await mapWithConcurrency(
-      listProspectIds(prospects),
+      candidateIds,
       LANDING_CONCURRENCY,
       async (playerId) => {
         try {
@@ -193,22 +247,73 @@ function createProspectService({
           if (previousLandings[playerId]) {
             return [playerId, previousLandings[playerId]];
           }
+          if (!listedIds.has(playerId)) return [playerId, null];
           throw error;
         }
       },
     );
-    const landings = Object.fromEntries(
-      landingEntries.filter(([, landing]) => landing),
-    );
-    await withTransaction((client) =>
-      repository.saveTeamProspects(client, {
+    const rights = [];
+    const kept = landingEntries.filter(([playerId, landing]) => {
+      if (!landing) return false;
+      if (listedIds.has(playerId)) return true;
+      const holder = landing.currentTeamAbbrev ?? null;
+      if (holder && holder !== triCode) {
+        rights.push({ playerId, triCode: holder });
+      }
+      return holder === triCode;
+    });
+    const landings = Object.fromEntries(kept);
+    await withTransaction(async (client) => {
+      await repository.saveTeamProspects(client, {
         triCode,
         fetchedAt: new Date(now()).toISOString(),
         prospects,
         landings,
-      }),
-    );
+      });
+      await repository.saveRights(client, rights);
+    });
     await storeMissingDraftYears(landings);
+  }
+
+  /**
+   * Fetches the records.nhl.com draft records (every pick, with player
+   * ids) of the pool's draft years: a year not stored yet, or stored more
+   * than REFRESH_AFTER_MS ago. One call per year. A failure keeps the stored
+   * copy (or none) and is logged.
+   */
+  async function storeDraftRecords() {
+    const latest = findLatestDraftYear(now());
+    const years = Array.from(
+      { length: DRAFT_YEARS_BACK + 1 },
+      (_, index) => latest - DRAFT_YEARS_BACK + index,
+    );
+    const stored = await withTransaction((client) =>
+      repository.readDraftRecords(client),
+    );
+    const fresh = new Set(
+      stored
+        .filter(
+          (row) =>
+            now() - new Date(row.fetched_at).getTime() < REFRESH_AFTER_MS,
+        )
+        .map((row) => row.draft_year),
+    );
+    for (const draftYear of years.filter((year) => !fresh.has(year))) {
+      try {
+        const response = await nhlApi.axiosNhlRecords.get('/draft', {
+          params: { cayenneExp: `draftYear=${draftYear}` },
+        });
+        await withTransaction((client) =>
+          repository.saveDraftRecords(client, {
+            draftYear,
+            fetchedAt: new Date(now()).toISOString(),
+            payload: response.data ?? {},
+          }),
+        );
+      } catch (error) {
+        console.error(`Draft records ${draftYear} failed:`, error.message);
+      }
+    }
   }
 
   /**
@@ -423,6 +528,7 @@ function createProspectService({
 
       const refreshed = [];
       const failed = [];
+      if (dueTeams.length > 0) await storeDraftRecords();
       for (const triCode of dueTeams.slice(0, TEAMS_PER_CALL)) {
         try {
           await refreshTeam(triCode);
@@ -450,4 +556,5 @@ module.exports = {
   TEAMS_PER_CALL,
   REFERENCE_CACHE_MS,
   toScoringReference,
+  DRAFT_YEARS_BACK,
 };
