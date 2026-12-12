@@ -48,6 +48,15 @@
           "token": "env:HOCKEYSTATS_CRON_SECRET",
           "timeoutMs": 50000,
           "retries": 0
+        },
+        {
+          "id": "team-prospects",
+          "cron": "*/15 10-12 * * 2",
+          "timezone": "America/New_York",
+          "url": "http://127.0.0.1:9000/team/prospects/dispatch",
+          "token": "env:HOCKEYSTATS_CRON_SECRET",
+          "timeoutMs": 50000,
+          "retries": 0
         }
       ]
     }

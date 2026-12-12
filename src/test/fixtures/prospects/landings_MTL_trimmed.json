@@ -1,0 +1,517 @@
+{
+  "8483424": {
+    "playerId": 8483424,
+    "firstName": {
+      "default": "Owen"
+    },
+    "lastName": {
+      "default": "Beck"
+    },
+    "birthDate": "2004-02-03",
+    "headshot": "https://assets.nhle.com/mugs/nhl/20262027/MTL/8483424.png",
+    "currentTeamAbbrev": "MTL",
+    "draftDetails": {
+      "year": 2022,
+      "teamAbbrev": "MTL",
+      "round": 2,
+      "pickInRound": 1,
+      "overallPick": 33
+    },
+    "seasonTotals": [
+      {
+        "season": 20252026,
+        "gameTypeId": 2,
+        "leagueAbbrev": "NHL",
+        "teamName": {
+          "default": "Montréal Canadiens",
+          "fr": "Canadiens de Montréal"
+        },
+        "sequence": 1,
+        "gamesPlayed": 15,
+        "goals": 1,
+        "assists": 0,
+        "points": 1
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 2,
+        "leagueAbbrev": "AHL",
+        "teamName": {
+          "default": "Laval Rocket"
+        },
+        "sequence": 11,
+        "gamesPlayed": 58,
+        "goals": 13,
+        "assists": 20,
+        "points": 33
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 3,
+        "leagueAbbrev": "AHL",
+        "teamName": {
+          "default": "Laval Rocket"
+        },
+        "sequence": 11,
+        "gamesPlayed": 5,
+        "goals": 3,
+        "assists": 2,
+        "points": 5
+      },
+      {
+        "season": 20262027,
+        "gameTypeId": 2,
+        "leagueAbbrev": "NHL",
+        "teamName": {
+          "default": "Montréal Canadiens",
+          "fr": "Canadiens de Montréal"
+        },
+        "sequence": 1,
+        "gamesPlayed": 18,
+        "goals": 2,
+        "assists": 4,
+        "points": 6
+      },
+      {
+        "season": 20262027,
+        "gameTypeId": 2,
+        "leagueAbbrev": "AHL",
+        "teamName": {
+          "default": "Laval Rocket"
+        },
+        "sequence": 11,
+        "gamesPlayed": 5,
+        "goals": 1,
+        "assists": 1,
+        "points": 2
+      }
+    ]
+  },
+  "8484448": {
+    "playerId": 8484448,
+    "firstName": {
+      "default": "Filip"
+    },
+    "lastName": {
+      "default": "Eriksson"
+    },
+    "birthDate": "2004-11-05",
+    "headshot": "https://assets.nhle.com/mugs/nhl/20262027/MTL/8484448.png",
+    "currentTeamAbbrev": "MTL",
+    "draftDetails": {
+      "year": 2023,
+      "teamAbbrev": "MTL",
+      "round": 6,
+      "pickInRound": 5,
+      "overallPick": 165
+    },
+    "seasonTotals": [
+      {
+        "season": 20242025,
+        "gameTypeId": 3,
+        "leagueAbbrev": "HockeyAllsvenskan",
+        "teamName": {
+          "default": "Djurgårdens IF"
+        },
+        "sequence": 11,
+        "gamesPlayed": 16,
+        "goals": 3,
+        "assists": 6,
+        "points": 9
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 2,
+        "leagueAbbrev": "SHL",
+        "teamName": {
+          "default": "Luleå HF"
+        },
+        "sequence": 11,
+        "gamesPlayed": 52,
+        "goals": 15,
+        "assists": 14,
+        "points": 29
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 2,
+        "leagueAbbrev": "Champions HL",
+        "teamName": {
+          "default": "Luleå HF"
+        },
+        "sequence": 12,
+        "gamesPlayed": 5,
+        "goals": 2,
+        "assists": 1,
+        "points": 3
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 3,
+        "leagueAbbrev": "SHL",
+        "teamName": {
+          "default": "Luleå HF"
+        },
+        "sequence": 11,
+        "gamesPlayed": 14,
+        "goals": 0,
+        "assists": 1,
+        "points": 1
+      },
+      {
+        "season": 20262027,
+        "gameTypeId": 2,
+        "leagueAbbrev": "SHL",
+        "teamName": {
+          "default": "LuleÃ¥ HF"
+        },
+        "sequence": 11,
+        "gamesPlayed": 22,
+        "goals": 5,
+        "assists": 7,
+        "points": 12
+      }
+    ]
+  },
+  "8484422": {
+    "playerId": 8484422,
+    "firstName": {
+      "default": "Sam"
+    },
+    "lastName": {
+      "default": "Harris"
+    },
+    "birthDate": "2003-10-14",
+    "headshot": "https://assets.nhle.com/mugs/nhl/20262027/MTL/8484422.png",
+    "currentTeamAbbrev": "MTL",
+    "draftDetails": {
+      "year": 2023,
+      "teamAbbrev": "MTL",
+      "round": 5,
+      "pickInRound": 5,
+      "overallPick": 133
+    },
+    "seasonTotals": [
+      {
+        "season": 20222023,
+        "gameTypeId": 2,
+        "leagueAbbrev": "WJAC-19",
+        "teamName": {
+          "default": "USA U19"
+        },
+        "sequence": 12,
+        "gamesPlayed": 6,
+        "goals": 2,
+        "assists": 0,
+        "points": 2
+      },
+      {
+        "season": 20232024,
+        "gameTypeId": 2,
+        "leagueAbbrev": "NCAA",
+        "teamName": {
+          "default": "Univ. of Denver"
+        },
+        "sequence": 11,
+        "gamesPlayed": 42,
+        "goals": 14,
+        "assists": 7,
+        "points": 21
+      },
+      {
+        "season": 20242025,
+        "gameTypeId": 2,
+        "leagueAbbrev": "NCAA",
+        "teamName": {
+          "default": "Univ. of Denver"
+        },
+        "sequence": 11,
+        "gamesPlayed": 43,
+        "goals": 23,
+        "assists": 12,
+        "points": 35
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 2,
+        "leagueAbbrev": "NCAA",
+        "teamName": {
+          "default": "Univ. of Denver"
+        },
+        "sequence": 11,
+        "gamesPlayed": 43,
+        "goals": 15,
+        "assists": 20,
+        "points": 35
+      },
+      {
+        "season": 20262027,
+        "gameTypeId": 2,
+        "leagueAbbrev": "NCAA",
+        "teamName": {
+          "default": "Univ. of Denver"
+        },
+        "sequence": 11,
+        "gamesPlayed": 19,
+        "goals": 6,
+        "assists": 8,
+        "points": 14
+      }
+    ]
+  },
+  "8485598": {
+    "playerId": 8485598,
+    "firstName": {
+      "default": "John"
+    },
+    "lastName": {
+      "default": "Mooney"
+    },
+    "birthDate": "2007-03-08",
+    "headshot": "https://assets.nhle.com/mugs/nhl/20262027/MTL/8485598.png",
+    "currentTeamAbbrev": "MTL",
+    "draftDetails": {
+      "year": 2025,
+      "teamAbbrev": "MTL",
+      "round": 4,
+      "pickInRound": 17,
+      "overallPick": 113
+    },
+    "seasonTotals": [
+      {
+        "season": 20242025,
+        "gameTypeId": 2,
+        "leagueAbbrev": "USHL",
+        "teamName": {
+          "default": "USNTDP Juniors"
+        },
+        "sequence": 12,
+        "gamesPlayed": 26,
+        "goals": 5,
+        "assists": 23,
+        "points": 28
+      },
+      {
+        "season": 20242025,
+        "gameTypeId": 2,
+        "leagueAbbrev": "Prospects Challenge",
+        "teamName": {
+          "default": "Team USNTDP"
+        },
+        "sequence": 13,
+        "gamesPlayed": 2,
+        "goals": 0,
+        "assists": 1,
+        "points": 1
+      },
+      {
+        "season": 20242025,
+        "gameTypeId": 2,
+        "leagueAbbrev": "WJC-18",
+        "teamName": {
+          "default": "USA U18"
+        },
+        "sequence": 14,
+        "gamesPlayed": 7,
+        "goals": 2,
+        "assists": 9,
+        "points": 11
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 2,
+        "leagueAbbrev": "NCAA",
+        "teamName": {
+          "default": "Univ. of Minnesota"
+        },
+        "sequence": 11,
+        "gamesPlayed": 34,
+        "goals": 7,
+        "assists": 23,
+        "points": 30
+      },
+      {
+        "season": 20262027,
+        "gameTypeId": 2,
+        "leagueAbbrev": "NCAA",
+        "teamName": {
+          "default": "Univ. of Minnesota"
+        },
+        "sequence": 11,
+        "gamesPlayed": 15,
+        "goals": 3,
+        "assists": 3,
+        "points": 6
+      }
+    ]
+  },
+  "8484523": {
+    "playerId": 8484523,
+    "firstName": {
+      "default": "Connor"
+    },
+    "lastName": {
+      "default": "Punnett"
+    },
+    "birthDate": "2003-06-16",
+    "headshot": "https://assets.nhle.com/mugs/nhl/20262027/DAL/8484523.png",
+    "currentTeamAbbrev": "DAL",
+    "seasonTotals": [
+      {
+        "season": 20242025,
+        "gameTypeId": 2,
+        "leagueAbbrev": "ECHL",
+        "teamName": {
+          "default": "Idaho Steelheads"
+        },
+        "sequence": 11,
+        "gamesPlayed": 58,
+        "goals": 5,
+        "assists": 14,
+        "points": 19
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 2,
+        "leagueAbbrev": "ECHL",
+        "teamName": {
+          "default": "Idaho Steelheads"
+        },
+        "sequence": 11,
+        "gamesPlayed": 46,
+        "goals": 4,
+        "assists": 18,
+        "points": 22
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 2,
+        "leagueAbbrev": "AHL",
+        "teamName": {
+          "default": "Texas Stars"
+        },
+        "sequence": 12,
+        "gamesPlayed": 18,
+        "goals": 0,
+        "assists": 2,
+        "points": 2
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 3,
+        "leagueAbbrev": "ECHL",
+        "teamName": {
+          "default": "Idaho Steelheads"
+        },
+        "sequence": 11,
+        "gamesPlayed": 5,
+        "goals": 0,
+        "assists": 3,
+        "points": 3
+      },
+      {
+        "season": 20262027,
+        "gameTypeId": 2,
+        "leagueAbbrev": "AHL",
+        "teamName": {
+          "default": "Texas Stars"
+        },
+        "sequence": 11,
+        "gamesPlayed": 12,
+        "goals": 3,
+        "assists": 2,
+        "points": 5
+      }
+    ]
+  },
+  "8484170": {
+    "playerId": 8484170,
+    "firstName": {
+      "default": "Jacob"
+    },
+    "lastName": {
+      "default": "Fowler"
+    },
+    "birthDate": "2004-11-24",
+    "headshot": "https://assets.nhle.com/mugs/nhl/20262027/MTL/8484170.png",
+    "currentTeamAbbrev": "MTL",
+    "draftDetails": {
+      "year": 2023,
+      "teamAbbrev": "MTL",
+      "round": 3,
+      "pickInRound": 5,
+      "overallPick": 69
+    },
+    "seasonTotals": [
+      {
+        "season": 20252026,
+        "gameTypeId": 2,
+        "leagueAbbrev": "NHL",
+        "teamName": {
+          "default": "Montréal Canadiens",
+          "fr": "Canadiens de Montréal"
+        },
+        "sequence": 1,
+        "gamesPlayed": 17,
+        "goals": 0,
+        "assists": 0,
+        "wins": 9,
+        "savePctg": 0.908482
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 2,
+        "leagueAbbrev": "AHL",
+        "teamName": {
+          "default": "Laval Rocket"
+        },
+        "sequence": 222817,
+        "gamesPlayed": 27,
+        "wins": 19,
+        "savePctg": 0.916
+      },
+      {
+        "season": 20252026,
+        "gameTypeId": 3,
+        "leagueAbbrev": "NHL",
+        "teamName": {
+          "default": "Montréal Canadiens",
+          "fr": "Canadiens de Montréal"
+        },
+        "sequence": 1,
+        "gamesPlayed": 1,
+        "goals": 0,
+        "assists": 0,
+        "wins": 0,
+        "savePctg": 0.5
+      },
+      {
+        "season": 20262027,
+        "gameTypeId": 2,
+        "leagueAbbrev": "NHL",
+        "teamName": {
+          "default": "Montréal Canadiens",
+          "fr": "Canadiens de Montréal"
+        },
+        "sequence": 1,
+        "gamesPlayed": 21,
+        "goals": 0,
+        "assists": 0,
+        "wins": 11,
+        "savePctg": 0.906736
+      },
+      {
+        "season": 20262027,
+        "gameTypeId": 2,
+        "leagueAbbrev": "AHL",
+        "teamName": {
+          "default": "Laval Rocket"
+        },
+        "sequence": 222817,
+        "gamesPlayed": 2,
+        "wins": 1,
+        "savePctg": 0.945
+      }
+    ]
+  }
+}

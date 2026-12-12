@@ -7,6 +7,10 @@ const {
   pickLeagueService,
   nhlOnly,
 } = require('#presentation/middleware/validateLeague.js');
+const {
+  dispatchRateLimiter: defaultDispatchRateLimiter,
+} = require('#presentation/middleware/rateLimiter.js');
+const { assertBearerSecret } = require('#platform/bearerSecret.js');
 
 /**
  * Team endpoints, all season-capable; all but lines also serve `league=ahl|pwhl`
@@ -14,6 +18,9 @@ const {
  *   GET /team/roster/:triCode?season=    normalized RosterContract
  *   GET /team/lines/:triCode?season=     forward lines / D pairs / starter from the latest shift chart
  *   GET /team/schedule/:triCode?season=  `{ games }` sorted by date
+ *   GET /team/prospects/:triCode         NHL only; the weekly prospects copy
+ *   POST /team/prospects/dispatch        Bearer CRON_SECRET; the notifier's
+ *                                        weekly refresh call
  *   GET /team/:teamId??season=           raw team summary stats
  *
  * The schedule endpoint is served by the schedule slice (it owns schedule
@@ -24,7 +31,9 @@ function createTeamRouter({
   rosterService,
   scheduleService,
   lineService,
+  prospectService,
   hockeytechReadServices,
+  dispatchRateLimiter = defaultDispatchRateLimiter,
 }) {
   const router = express.Router();
   router.use(validateSeason, validateLeague);
@@ -62,6 +71,27 @@ function createTeamRouter({
       next(error);
     }
   });
+
+  router.get('/prospects/:triCode', nhlOnly, async (req, res, next) => {
+    try {
+      res.send(await prospectService.getTeamProspects(req.params.triCode));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post(
+    '/prospects/dispatch',
+    dispatchRateLimiter,
+    async (req, res, next) => {
+      try {
+        assertBearerSecret(req.get('authorization'), process.env.CRON_SECRET);
+        res.send(await prospectService.refreshDueTeams());
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 
   router.get('/:teamId?', async (req, res, next) => {
     try {

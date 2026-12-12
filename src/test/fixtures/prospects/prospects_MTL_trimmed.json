@@ -1,0 +1,156 @@
+{
+  "forwards": [
+    {
+      "id": 8483424,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20262027/MTL/8483424.png",
+      "firstName": {
+        "default": "Owen"
+      },
+      "lastName": {
+        "default": "Beck"
+      },
+      "sweaterNumber": 62,
+      "positionCode": "C",
+      "shootsCatches": "R",
+      "heightInInches": 72,
+      "weightInPounds": 199,
+      "heightInCentimeters": 183,
+      "weightInKilograms": 90,
+      "birthDate": "2004-02-03",
+      "birthCity": {
+        "default": "Port Hope"
+      },
+      "birthCountry": "CAN",
+      "birthStateProvince": {
+        "default": "Ontario"
+      }
+    },
+    {
+      "id": 8484448,
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8484448.png",
+      "firstName": {
+        "default": "Filip"
+      },
+      "lastName": {
+        "default": "Eriksson"
+      },
+      "positionCode": "C",
+      "shootsCatches": "L",
+      "heightInInches": 71,
+      "weightInPounds": 179,
+      "heightInCentimeters": 180,
+      "weightInKilograms": 81,
+      "birthDate": "2004-11-05",
+      "birthCity": {
+        "default": "Ljungby"
+      },
+      "birthCountry": "SWE"
+    },
+    {
+      "id": 8484422,
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8484422.png",
+      "firstName": {
+        "default": "Sam"
+      },
+      "lastName": {
+        "default": "Harris"
+      },
+      "positionCode": "L",
+      "shootsCatches": "L",
+      "heightInInches": 71,
+      "weightInPounds": 180,
+      "heightInCentimeters": 180,
+      "weightInKilograms": 82,
+      "birthDate": "2003-10-14",
+      "birthCity": {
+        "default": "Carlsbad"
+      },
+      "birthCountry": "USA",
+      "birthStateProvince": {
+        "default": "California",
+        "fr": "Californie",
+        "sk": "Kalifornia",
+        "sv": "Kalifornien"
+      }
+    },
+    {
+      "id": 8485598,
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8485598.png",
+      "firstName": {
+        "default": "John"
+      },
+      "lastName": {
+        "default": "Mooney"
+      },
+      "positionCode": "C",
+      "shootsCatches": "R",
+      "heightInInches": 67,
+      "weightInPounds": 160,
+      "heightInCentimeters": 170,
+      "weightInKilograms": 73,
+      "birthDate": "2007-03-08",
+      "birthCity": {
+        "default": "Pittsburgh"
+      },
+      "birthCountry": "USA",
+      "birthStateProvince": {
+        "default": "Pennsylvania",
+        "fr": "Pennsylvanie"
+      }
+    },
+    {
+      "id": 8484523,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20262027/DAL/8484523.png",
+      "firstName": {
+        "default": "Connor"
+      },
+      "lastName": {
+        "default": "Punnett"
+      },
+      "sweaterNumber": 35,
+      "positionCode": "D",
+      "shootsCatches": "L",
+      "heightInInches": 73,
+      "weightInPounds": 203,
+      "heightInCentimeters": 185,
+      "weightInKilograms": 92,
+      "birthDate": "2003-06-16",
+      "birthCity": {
+        "default": "North Bay"
+      },
+      "birthCountry": "CAN",
+      "birthStateProvince": {
+        "default": "Ontario"
+      }
+    }
+  ],
+  "defensemen": [],
+  "goalies": [
+    {
+      "id": 8484170,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20262027/MTL/8484170.png",
+      "firstName": {
+        "default": "Jacob"
+      },
+      "lastName": {
+        "default": "Fowler"
+      },
+      "sweaterNumber": 32,
+      "positionCode": "G",
+      "shootsCatches": "L",
+      "heightInInches": 73,
+      "weightInPounds": 223,
+      "heightInCentimeters": 185,
+      "weightInKilograms": 101,
+      "birthDate": "2004-11-24",
+      "birthCity": {
+        "default": "Melbourne"
+      },
+      "birthCountry": "USA",
+      "birthStateProvince": {
+        "default": "Florida",
+        "fr": "Floride"
+      }
+    }
+  ]
+}

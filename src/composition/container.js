@@ -49,6 +49,9 @@ const {
   createPlayoffOddsService,
 } = require('#slices/playoffOdds/playoffOddsService.js');
 const {
+  createProspectService,
+} = require('#slices/prospects/prospectService.js');
+const {
   fetchScoreboardGames,
 } = require('#slices/pushNotifications/activeGames.js');
 const {
@@ -94,6 +97,10 @@ function createContainer(overrides = {}) {
     standingsService,
     scheduleService,
     fetchScoreboardGames,
+  });
+  const prospectService = createProspectService({
+    ...platform,
+    standingsService,
   });
   const teamService = createTeamService({ ...platform, playerStatsService });
   const rosterService = createRosterService(platform);
@@ -155,6 +162,7 @@ function createContainer(overrides = {}) {
     scheduleService,
     standingsService,
     playoffOddsService,
+    prospectService,
     teamService,
     rosterService,
     lineService,
