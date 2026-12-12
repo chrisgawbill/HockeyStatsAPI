@@ -26,6 +26,7 @@ const CACHE_TYPES = {
   STAT_LEADERS: 'stat-leaders',
   TEAM: 'team',
   SHIFTS: 'shifts',
+  INJURIES: 'injuries',
 };
 
 const CACHE_ROOT = path.join(__dirname, '../cache/');
@@ -47,6 +48,7 @@ const CACHE_DIRS = {
   [CACHE_TYPES.STAT_LEADERS]: path.join(CACHE_ROOT, 'stat-leaders-cache/'),
   [CACHE_TYPES.TEAM]: path.join(CACHE_ROOT, 'team-cache/'),
   [CACHE_TYPES.SHIFTS]: path.join(CACHE_ROOT, 'shifts-cache/'),
+  [CACHE_TYPES.INJURIES]: path.join(CACHE_ROOT, 'injuries-cache/'),
 };
 
 /** Cache lifetimes in ms. Official shift charts never change once the game is OFF, so they never expire. */
@@ -59,6 +61,7 @@ const CACHE_TTLS = {
   [CACHE_TYPES.STAT_LEADERS]: 24 * 60 * 60 * 1000,
   [CACHE_TYPES.TEAM]: 24 * 60 * 60 * 1000,
   [CACHE_TYPES.SHIFTS]: Infinity,
+  [CACHE_TYPES.INJURIES]: 30 * 60 * 1000,
 };
 
 /** Returns the TTL for a cache type, letting `options.ttlMs` override it. */

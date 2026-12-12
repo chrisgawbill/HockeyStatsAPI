@@ -112,6 +112,32 @@ Fields the source lacks are `null`. `currentTeam`/`currentLeague` are the club a
 
 `POST /team/prospects/dispatch` (`Bearer CRON_SECRET`, rate-limited) is the notifier's weekly call. Each call refreshes up to 8 teams whose copy is missing or older than six days (never-fetched first, then oldest), and returns `{ refreshed, failed, remaining }`; a full refresh is four calls of roughly 5-10 s. A team refresh fetches `/v1/prospects/{team}` and `/v1/player/{id}/landing` for every prospect (about 20-40 calls per team, 6 at a time) and stores the raw payloads; it is mapped on read. A failed team keeps its last good copy and is retried on the next call. A landing that fails is taken from the previous copy; with none, the team fails rather than storing a half-fetched copy. NHL's 404 for a team list means no prospects; for a landing, that player's landing fields are `null`.
 
+### Team injuries
+
+`GET /team/injuries/:triCode` serves an NHL team's injured players as `{ updatedAt, source, players: [{ playerId, name, position, status, detail, expectedReturn, lastUpdated, source }] }`, in ESPN's order (clients sort, for example soonest back first). It is an empty list for a team with no injuries. A tri-code that is not three letters is a 400, and `?league=ahl|pwhl` is a 404.
+
+- **Source:** ESPN's unofficial, undocumented injuries list (`site.api.espn.com/apis/site/v2/sports/hockey/nhl/injuries`, no key). One call covers the whole league. The raw payload is cached for 30 minutes (cache type `injuries`) and mapped on read. `updatedAt` is ESPN's feed time. ESPN may change or close it without notice.
+- **Fields:**
+  - `status` is `injured-reserve`, `out` or `day-to-day` (any other ESPN status, lowercased and hyphenated).
+  - `detail` reads like `Right Forearm (Fracture)` or `Lower Body`.
+  - `expectedReturn` is ESPN's estimated return date (YYYY-MM-DD) or `null`; for day-to-day players it is usually today.
+  - `lastUpdated` is when ESPN last changed the entry.
+  - `position` uses NHL codes (C, L, R, D, G).
+  - `playerId` is the NHL id, matched by name on the team's NHL roster (ESPN ids are not NHL ids). The name must match apart from accents and case, or the last name must match with one first name the short form of the other (`Sam`/`Samuel`, `Joe`/`Joseph`). Players the NHL roster does not list (long-term injured, just traded) have `playerId: null`. 100 of 111 matched on 2026-12-12.
+- **ESPN down:** an expired copy is never served as current. Without a fresh copy, the route serves the team's manual entries with `source: "manual"` and `updatedAt` set to the latest of them. With no manual entries it is a 503 with `Injury data is unavailable right now: ESPN could not be reached.`
+
+#### Manual injuries
+
+Manual entries (migration 020, `manual_injuries`) are the fallback. Each one replaces ESPN's entry for the same player (by name), or is added when ESPN lacks the player, with `source: "manual"`. ESPN-down responses are made of them alone. An entry stops showing once its return date has passed. Manage them on the server, from the project folder:
+
+```bash
+pnpm injuries:manual list [TEAM]
+pnpm injuries:manual add BOS "Nikita Zadorov" --status out --return 2027-02-20 --detail "Right Forearm (Fracture)"
+pnpm injuries:manual remove BOS "Nikita Zadorov"
+```
+
+`--status` is `out`, `day-to-day` or `injured-reserve`. `--return` (YYYY-MM-DD), `--detail`, `--position` and `--player-id` are optional; without `--player-id` the NHL id is looked up on the team's roster by name. Adding a player again replaces the entry. The command uses the API's `.env` and exits `0` on success, `1` when `remove` finds nothing, and `2` on bad input or an error.
+
 ### Sign-in (Google and Discord)
 
 | Route | Body | Response |

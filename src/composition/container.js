@@ -1,5 +1,6 @@
 const cache = require('#platform/cacheManager.js');
 const nhlApi = require('#platform/nhlApiClient.js');
+const espnApi = require('#platform/espnApiClient.js');
 const { createHockeytechClient } = require('#platform/ahlApiClient.js');
 const seasons = require('#platform/seasonHelper.js');
 const { runServiceTask } = require('#platform/runServiceTask.js');
@@ -48,6 +49,7 @@ const { createAhlReadService } = require('#slices/ahl/ahlReadService.js');
 const {
   createPlayoffOddsService,
 } = require('#slices/playoffOdds/playoffOddsService.js');
+const { createInjuryService } = require('#slices/injuries/injuryService.js');
 const {
   createProspectService,
 } = require('#slices/prospects/prospectService.js');
@@ -75,6 +77,7 @@ function createContainer(overrides = {}) {
   const platform = {
     cache,
     nhlApi,
+    espnApi,
     seasons,
     runServiceTask,
     runAIPythonScript,
@@ -104,6 +107,7 @@ function createContainer(overrides = {}) {
   });
   const teamService = createTeamService({ ...platform, playerStatsService });
   const rosterService = createRosterService(platform);
+  const injuryService = createInjuryService({ ...platform, rosterService });
   const lineService = createLineService({ ...platform, scheduleService });
   const statLeaderService = createStatLeaderService({
     ...platform,
@@ -163,6 +167,7 @@ function createContainer(overrides = {}) {
     standingsService,
     playoffOddsService,
     prospectService,
+    injuryService,
     teamService,
     rosterService,
     lineService,

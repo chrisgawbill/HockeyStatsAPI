@@ -1,0 +1,1077 @@
+{
+ "timestamp": "2026-12-12T20:46:59Z",
+ "status": "success",
+ "season": {
+  "year": 2027,
+  "type": 2,
+  "name": "Regular Season",
+  "displayName": "2026-27"
+ },
+ "injuries": [
+  {
+   "id": "25",
+   "displayName": "Anaheim Ducks",
+   "injuries": [
+    {
+     "id": "603083",
+     "longComment": "out",
+     "shortComment": "out",
+     "status": "Out",
+     "date": "2026-12-10T19:18Z",
+     "athlete": {
+      "firstName": "Troy",
+      "lastName": "Terry",
+      "displayName": "Troy Terry",
+      "shortName": "T. Terry",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3942905.png",
+       "alt": "Troy Terry"
+      },
+      "position": {
+       "id": "3",
+       "name": "Right Wing",
+       "displayName": "Right Wing",
+       "abbreviation": "RW",
+       "leaf": true
+      },
+      "team": {
+       "id": "25",
+       "abbreviation": "ANA",
+       "displayName": "Anaheim Ducks"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "4",
+      "name": "INJURY_STATUS_OUT",
+      "description": "out",
+      "abbreviation": "O"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "OUT",
+       "abbreviation": "OUT"
+      },
+      "type": "Lower Body",
+      "returnDate": "2026-12-27"
+     }
+    },
+    {
+     "id": "602996",
+     "longComment": "ir",
+     "shortComment": "ir",
+     "status": "Injured Reserve",
+     "date": "2026-12-09T21:09Z",
+     "athlete": {
+      "firstName": "Tim",
+      "lastName": "Washe",
+      "displayName": "Tim Washe",
+      "shortName": "T. Washe",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4996085.png",
+       "alt": "Tim Washe"
+      },
+      "position": {
+       "id": "1",
+       "name": "Center",
+       "displayName": "Center",
+       "abbreviation": "C",
+       "leaf": true
+      },
+      "team": {
+       "id": "25",
+       "abbreviation": "ANA",
+       "displayName": "Anaheim Ducks"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR",
+       "abbreviation": "IR"
+      },
+      "type": "Hamstring",
+      "side": "Not Specified",
+      "returnDate": "2026-12-27"
+     }
+    }
+   ]
+  },
+  {
+   "id": "1",
+   "displayName": "Boston Bruins",
+   "injuries": [
+    {
+     "id": "603308",
+     "longComment": "Zadorov suffered the injury in Thursday's 5-1 win over Tampa Bay and underwent successful open reduction internal fixation surgery a day later. He has registered nine assists, 26 shots on net, 39 blocked shots, 73 hits and 84 PIM in 29 appearances this season.",
+     "shortComment": "Zadorov will miss at least two months after having surgery to repair his fractured right forearm, the team announced Saturday.",
+     "status": "Out",
+     "date": "2026-12-12T15:07Z",
+     "athlete": {
+      "firstName": "Nikita",
+      "lastName": "Zadorov",
+      "displayName": "Nikita Zadorov",
+      "shortName": "N. Zadorov",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3042021.png",
+       "alt": "Nikita Zadorov"
+      },
+      "position": {
+       "id": "4",
+       "name": "Defense",
+       "displayName": "Defense",
+       "abbreviation": "D",
+       "leaf": true
+      },
+      "team": {
+       "id": "1",
+       "abbreviation": "BOS",
+       "displayName": "Boston Bruins"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "4",
+      "name": "INJURY_STATUS_OUT",
+      "description": "out",
+      "abbreviation": "O"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "OUT",
+       "abbreviation": "OUT"
+      },
+      "type": "Forearm",
+      "detail": "Fracture",
+      "side": "Right",
+      "returnDate": "2027-02-13"
+     }
+    },
+    {
+     "id": "602998",
+     "longComment": "ir",
+     "shortComment": "ir",
+     "status": "Injured Reserve",
+     "date": "2026-12-09T21:36Z",
+     "athlete": {
+      "firstName": "David",
+      "lastName": "Pastrnak",
+      "displayName": "David Pastrnak",
+      "shortName": "D. Pastrnak",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3114778.png",
+       "alt": "David Pastrnak"
+      },
+      "position": {
+       "id": "3",
+       "name": "Right Wing",
+       "displayName": "Right Wing",
+       "abbreviation": "RW",
+       "leaf": true
+      },
+      "team": {
+       "id": "1",
+       "abbreviation": "BOS",
+       "displayName": "Boston Bruins"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR",
+       "abbreviation": "IR"
+      },
+      "type": "Lower Body",
+      "returnDate": "2026-12-17"
+     }
+    },
+    {
+     "id": "601890",
+     "longComment": "The loss of Lindholm is devastating for Boston, as the veteran center was putting together his best season with the Bruins. Prior to going down, the 31-year-old forward had posted 11 goals, 22 points, a plus-3 rating, 52 shots on net, 16 hits and 11 blocked shots over 26 outings this season. In his absence, Matthew Poitras should see an elevated role in one of Boston's two middle-six center spots. Given his current timeline, Lindholm should have a chance to return prior to the end of the 2026-27 regular season.",
+     "shortComment": "Lindholm (wrist) is expected to miss the next four months after undergoing successful surgery, per Joe Haggerty of Boston Sports Journal.",
+     "status": "Injured Reserve",
+     "date": "2026-12-01T19:48Z",
+     "athlete": {
+      "firstName": "Elias",
+      "lastName": "Lindholm",
+      "displayName": "Elias Lindholm",
+      "shortName": "E. Lindholm",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3041994.png",
+       "alt": "Elias Lindholm"
+      },
+      "position": {
+       "id": "1",
+       "name": "Center",
+       "displayName": "Center",
+       "abbreviation": "C",
+       "leaf": true
+      },
+      "team": {
+       "id": "1",
+       "abbreviation": "BOS",
+       "displayName": "Boston Bruins"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "3",
+       "name": "Injured",
+       "type": "injured",
+       "abbreviation": "IL"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR",
+       "abbreviation": "IR"
+      },
+      "type": "Wrist",
+      "detail": "Surgery",
+      "side": "Right",
+      "returnDate": "2027-04-01"
+     }
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "displayName": "Los Angeles Kings",
+   "injuries": [
+    {
+     "id": "603306",
+     "longComment": "day-to-day",
+     "shortComment": "day-to-day",
+     "status": "Day-To-Day",
+     "date": "2026-12-12T14:53Z",
+     "athlete": {
+      "firstName": "Quinton",
+      "lastName": "Byfield",
+      "displayName": "Quinton Byfield",
+      "shortName": "Q. Byfield",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4697383.png",
+       "alt": "Quinton Byfield"
+      },
+      "position": {
+       "id": "3",
+       "name": "Right Wing",
+       "displayName": "Right Wing",
+       "abbreviation": "RW",
+       "leaf": true
+      },
+      "team": {
+       "id": "8",
+       "abbreviation": "LA",
+       "displayName": "Los Angeles Kings"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "6",
+      "name": "INJURY_STATUS_DAYTODAY",
+      "description": "day-to-day",
+      "abbreviation": "DD"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "Day-To-Day",
+       "abbreviation": "Day-To-Day"
+      },
+      "type": "Undisclosed",
+      "returnDate": "2026-12-12"
+     }
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "displayName": "New Jersey Devils",
+   "injuries": [
+    {
+     "id": "603251",
+     "longComment": "Pesce has missed New Jersey's past two games after fracturing his throat when he was struck by a stick during Saturday's game against Pittsburgh. Pesce has a goal and 11 points in 28 appearances in 2026-27. Brenden Dillon might play regularly while Pesce is unavailable.",
+     "shortComment": "Pesce (throat) was moved from regular IR to long-term injured reserve Friday.",
+     "status": "Injured Reserve",
+     "date": "2026-12-11T22:30Z",
+     "athlete": {
+      "firstName": "Brett",
+      "lastName": "Pesce",
+      "displayName": "Brett Pesce",
+      "shortName": "B. Pesce",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3025535.png",
+       "alt": "Brett Pesce"
+      },
+      "position": {
+       "id": "4",
+       "name": "Defense",
+       "displayName": "Defense",
+       "abbreviation": "D",
+       "leaf": true
+      },
+      "team": {
+       "id": "11",
+       "abbreviation": "NJ",
+       "displayName": "New Jersey Devils"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR-LT",
+       "abbreviation": "IR-LT"
+      },
+      "type": "Neck",
+      "returnDate": "2027-01-30"
+     }
+    },
+    {
+     "id": "603250",
+     "longComment": "ir",
+     "shortComment": "ir",
+     "status": "Injured Reserve",
+     "date": "2026-12-11T22:28Z",
+     "athlete": {
+      "firstName": "Cody",
+      "lastName": "Glass",
+      "displayName": "Cody Glass",
+      "shortName": "C. Glass",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4233568.png",
+       "alt": "Cody Glass"
+      },
+      "position": {
+       "id": "1",
+       "name": "Center",
+       "displayName": "Center",
+       "abbreviation": "C",
+       "leaf": true
+      },
+      "team": {
+       "id": "11",
+       "abbreviation": "NJ",
+       "displayName": "New Jersey Devils"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR",
+       "abbreviation": "IR"
+      },
+      "type": "Lower Body",
+      "returnDate": "2026-12-26"
+     }
+    },
+    {
+     "id": "603219",
+     "longComment": "out",
+     "shortComment": "out",
+     "status": "Out",
+     "date": "2026-12-11T17:44Z",
+     "athlete": {
+      "firstName": "Evan",
+      "lastName": "Rodrigues",
+      "displayName": "Evan Rodrigues",
+      "shortName": "E. Rodrigues",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3648008.png",
+       "alt": "Evan Rodrigues"
+      },
+      "position": {
+       "id": "1",
+       "name": "Center",
+       "displayName": "Center",
+       "abbreviation": "C",
+       "leaf": true
+      },
+      "team": {
+       "id": "11",
+       "abbreviation": "NJ",
+       "displayName": "New Jersey Devils"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "4",
+      "name": "INJURY_STATUS_OUT",
+      "description": "out",
+      "abbreviation": "O"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "OUT",
+       "abbreviation": "OUT"
+      },
+      "type": "Undisclosed",
+      "returnDate": "2026-12-15"
+     }
+    },
+    {
+     "id": "602237",
+     "longComment": "Bratt suffered a facial injury against the Sharks on Tuesday, and the Devils announced Thursday that the 28-year-old would be unavailable for the remainder of their road trip, which concludes Monday against the Rangers. As a result, it isn't very particularly to see Bratt placed on injured reserve, and the move creates space for Riley Tufte on the active roster to provide additional depth.",
+     "shortComment": "Bratt (face) was placed on injured reserve Friday, retroactive to Dec. 1.",
+     "status": "Injured Reserve",
+     "date": "2026-12-04T17:07Z",
+     "athlete": {
+      "firstName": "Jesper",
+      "lastName": "Bratt",
+      "displayName": "Jesper Bratt",
+      "shortName": "J. Bratt",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4268771.png",
+       "alt": "Jesper Bratt"
+      },
+      "position": {
+       "id": "2",
+       "name": "Left Wing",
+       "displayName": "Left Wing",
+       "abbreviation": "LW",
+       "leaf": true
+      },
+      "team": {
+       "id": "11",
+       "abbreviation": "NJ",
+       "displayName": "New Jersey Devils"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "3",
+       "name": "Injured",
+       "type": "injured",
+       "abbreviation": "IL"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR",
+       "abbreviation": "IR"
+      },
+      "type": "Face",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-15"
+     }
+    },
+    {
+     "id": "602236",
+     "longComment": "Kovacevic has already missed the required 10 games for LTIR, so his shift won't significantly impact his return. In 13 games prior to getting hurt, the 29-year-old defenseman recorded two goals, 10 shots and 13 hits while averaging just 14:40 of ice time. Considering Kovacevic hasn't scored a goal since the 2024-25 campaign, fantasy managers probably shouldn't be banking on him for offensive output.",
+     "shortComment": "Kovacevic (ankle) was moved to long-term injured reserve Friday.",
+     "status": "Injured Reserve",
+     "date": "2026-12-04T17:06Z",
+     "athlete": {
+      "firstName": "Johnathan",
+      "lastName": "Kovacevic",
+      "displayName": "Johnathan Kovacevic",
+      "shortName": "J. Kovacevic",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4587933.png",
+       "alt": "Johnathan Kovacevic"
+      },
+      "position": {
+       "id": "4",
+       "name": "Defense",
+       "displayName": "Defense",
+       "abbreviation": "D",
+       "leaf": true
+      },
+      "team": {
+       "id": "11",
+       "abbreviation": "NJ",
+       "displayName": "New Jersey Devils"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "3",
+       "name": "Injured",
+       "type": "injured",
+       "abbreviation": "IL"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR-LT",
+       "abbreviation": "IR-LT"
+      },
+      "type": "Ankle",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-26"
+     }
+    }
+   ]
+  },
+  {
+   "id": "20",
+   "displayName": "Tampa Bay Lightning",
+   "injuries": [
+    {
+     "id": "603222",
+     "longComment": "out",
+     "shortComment": "out",
+     "status": "Out",
+     "date": "2026-12-11T18:13Z",
+     "athlete": {
+      "firstName": "Nikita",
+      "lastName": "Kucherov",
+      "displayName": "Nikita Kucherov",
+      "shortName": "N. Kucherov",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/2563060.png",
+       "alt": "Nikita Kucherov"
+      },
+      "position": {
+       "id": "3",
+       "name": "Right Wing",
+       "displayName": "Right Wing",
+       "abbreviation": "RW",
+       "leaf": true
+      },
+      "team": {
+       "id": "20",
+       "abbreviation": "TB",
+       "displayName": "Tampa Bay Lightning"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "4",
+      "name": "INJURY_STATUS_OUT",
+      "description": "out",
+      "abbreviation": "O"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "OUT",
+       "abbreviation": "OUT"
+      },
+      "type": "Upper Body",
+      "returnDate": "2026-12-13"
+     }
+    },
+    {
+     "id": "603221",
+     "longComment": "out",
+     "shortComment": "out",
+     "status": "Out",
+     "date": "2026-12-11T18:05Z",
+     "athlete": {
+      "firstName": "Anthony",
+      "lastName": "Cirelli",
+      "displayName": "Anthony Cirelli",
+      "shortName": "A. Cirelli",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3941973.png",
+       "alt": "Anthony Cirelli"
+      },
+      "position": {
+       "id": "1",
+       "name": "Center",
+       "displayName": "Center",
+       "abbreviation": "C",
+       "leaf": true
+      },
+      "team": {
+       "id": "20",
+       "abbreviation": "TB",
+       "displayName": "Tampa Bay Lightning"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "4",
+      "name": "INJURY_STATUS_OUT",
+      "description": "out",
+      "abbreviation": "O"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "OUT",
+       "abbreviation": "OUT"
+      },
+      "type": "Lower Body",
+      "returnDate": "2026-12-13"
+     }
+    },
+    {
+     "id": "603100",
+     "longComment": "ir",
+     "shortComment": "ir",
+     "status": "Injured Reserve",
+     "date": "2026-12-11T00:36Z",
+     "athlete": {
+      "firstName": "Sam",
+      "lastName": "O'Reilly",
+      "displayName": "Sam O'Reilly",
+      "shortName": "S. O'Reilly",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5216901.png",
+       "alt": "Sam O'Reilly"
+      },
+      "position": {
+       "id": "3",
+       "name": "Right Wing",
+       "displayName": "Right Wing",
+       "abbreviation": "RW",
+       "leaf": true
+      },
+      "team": {
+       "id": "20",
+       "abbreviation": "TB",
+       "displayName": "Tampa Bay Lightning"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR",
+       "abbreviation": "IR"
+      },
+      "type": "Lower Body",
+      "returnDate": "2026-12-15"
+     }
+    },
+    {
+     "id": "602668",
+     "longComment": "ir",
+     "shortComment": "ir",
+     "status": "Injured Reserve",
+     "date": "2026-12-07T15:54Z",
+     "athlete": {
+      "firstName": "Emil",
+      "lastName": "Lilleberg",
+      "displayName": "Emil Lilleberg",
+      "shortName": "E. Lilleberg",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5146599.png",
+       "alt": "Emil Lilleberg"
+      },
+      "position": {
+       "id": "4",
+       "name": "Defense",
+       "displayName": "Defense",
+       "abbreviation": "D",
+       "leaf": true
+      },
+      "team": {
+       "id": "20",
+       "abbreviation": "TB",
+       "displayName": "Tampa Bay Lightning"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR",
+       "abbreviation": "IR"
+      },
+      "type": "Lower Body",
+      "returnDate": "2027-01-26"
+     }
+    },
+    {
+     "id": "602369",
+     "longComment": "Hagel has missed Tampa Bay's past two games and is set to miss his third straight when the Lightning face Ottawa on Saturday. He has 13 goals and 25 points in 22 appearances in 2026-27. Hagel should resume serving in a top-six capacity once he's healthy.",
+     "shortComment": "Hagel (lower body) was put on injured reserve Saturday, per Eduardo A. Encina of the Tampa Bay Times.",
+     "status": "Injured Reserve",
+     "date": "2026-12-05T16:12Z",
+     "athlete": {
+      "firstName": "Brandon",
+      "lastName": "Hagel",
+      "displayName": "Brandon Hagel",
+      "shortName": "B. Hagel",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4065019.png",
+       "alt": "Brandon Hagel"
+      },
+      "position": {
+       "id": "2",
+       "name": "Left Wing",
+       "displayName": "Left Wing",
+       "abbreviation": "LW",
+       "leaf": true
+      },
+      "team": {
+       "id": "20",
+       "abbreviation": "TB",
+       "displayName": "Tampa Bay Lightning"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR",
+       "abbreviation": "IR"
+      },
+      "type": "Lower Body",
+      "returnDate": "2026-12-13"
+     }
+    },
+    {
+     "id": "601317",
+     "longComment": "ir",
+     "shortComment": "ir",
+     "status": "Injured Reserve",
+     "date": "2026-11-27T19:34Z",
+     "athlete": {
+      "firstName": "Pontus",
+      "lastName": "Holmberg",
+      "displayName": "Pontus Holmberg",
+      "shortName": "P. Holmberg",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4588205.png",
+       "alt": "Pontus Holmberg"
+      },
+      "position": {
+       "id": "3",
+       "name": "Right Wing",
+       "displayName": "Right Wing",
+       "abbreviation": "RW",
+       "leaf": true
+      },
+      "team": {
+       "id": "20",
+       "abbreviation": "TB",
+       "displayName": "Tampa Bay Lightning"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR",
+       "abbreviation": "IR"
+      },
+      "type": "Lower Body",
+      "returnDate": "2026-12-26"
+     }
+    },
+    {
+     "id": "600949",
+     "longComment": "Geekie is in line to miss the majority of the 2026-27 campaign following Tuesday's news. It's a tough break for the 22-year-old forward, as he had carved out an everyday role for the Lightning. Prior to going down, he compiled four goals, five points, 27 shots on net, 59 hits and eight blocked shots across 20 appearances. Given his 4-5 month timeline for return, he'll have a chance to return in late March or early April, barring he's not shut down for the year.",
+     "shortComment": "Geekie (shoulder) underwent surgery Monday and is expected to miss 4-5 months.",
+     "status": "Injured Reserve",
+     "date": "2026-11-24T15:34Z",
+     "athlete": {
+      "firstName": "Conor",
+      "lastName": "Geekie",
+      "displayName": "Conor Geekie",
+      "shortName": "C. Geekie",
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5080155.png",
+       "alt": "Conor Geekie"
+      },
+      "position": {
+       "id": "1",
+       "name": "Center",
+       "displayName": "Center",
+       "abbreviation": "C",
+       "leaf": true
+      },
+      "team": {
+       "id": "20",
+       "abbreviation": "TB",
+       "displayName": "Tampa Bay Lightning"
+      },
+      "notes": {
+       "items": []
+      },
+      "status": {
+       "id": "1",
+       "name": "Active",
+       "type": "active",
+       "abbreviation": "Active"
+      }
+     },
+     "source": {
+      "id": "1",
+      "description": "basic/manual",
+      "state": "basic"
+     },
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "fantasyStatus": {
+       "description": "IR",
+       "abbreviation": "IR"
+      },
+      "type": "Shoulder",
+      "returnDate": "2027-03-30"
+     }
+    }
+   ]
+  }
+ ]
+}
