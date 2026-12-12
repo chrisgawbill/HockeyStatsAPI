@@ -13,7 +13,8 @@
     "start": "node src/platform/migrate.js --if-configured && node ./bin/www",
     "test": "node --test src/test/*.test.js",
     "playoff-odds:run": "node bin/run-playoff-odds.js",
-    "injuries:manual": "node bin/manual-injuries.js"
+    "injuries:manual": "node bin/manual-injuries.js",
+    "prospects:reference": "node bin/prospect-reference.js"
   },
   "dependencies": {
     "axios": "^1.16.1",

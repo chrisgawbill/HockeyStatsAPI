@@ -61,7 +61,122 @@ async function saveDraftYear(client, { draftYear, fetchedAt, payload }) {
   );
 }
 
+/**
+ * The ranking's reference tables (migration 021): `{ factors, conferences,
+ * settings, benchmarks }` as stored rows.
+ */
+async function readScoringReference(client) {
+  // One client runs one query at a time, so these go in turn.
+  const factors = await client.query(
+    'SELECT league, factor::float8 AS factor, source, verified, notes FROM prospect_league_factors ORDER BY factor DESC, league',
+  );
+  const conferences = await client.query(
+    'SELECT school, conference FROM ncaa_conferences ORDER BY conference, school',
+  );
+  const settings = await client.query(
+    'SELECT name, value::float8 AS value, notes FROM prospect_score_settings ORDER BY name',
+  );
+  const benchmarks = await client.query(
+    'SELECT name, league, points_per_game::float8 AS points_per_game, target, notes FROM prospect_score_benchmarks ORDER BY name',
+  );
+
+  return {
+    factors: factors.rows,
+    conferences: conferences.rows,
+    settings: settings.rows,
+    benchmarks: benchmarks.rows,
+  };
+}
+
+async function saveLeagueFactor(
+  client,
+  { league, factor, source, verified, notes },
+) {
+  await client.query(
+    `
+		INSERT INTO prospect_league_factors (league, factor, source, verified, notes, updated_at)
+		VALUES ($1, $2, $3, $4, $5, now())
+		ON CONFLICT (league) DO UPDATE SET
+			factor = EXCLUDED.factor,
+			source = EXCLUDED.source,
+			verified = EXCLUDED.verified,
+			notes = EXCLUDED.notes,
+			updated_at = now()
+		`,
+    [league, factor, source, verified, notes],
+  );
+}
+
+async function saveConference(client, { school, conference }) {
+  await client.query(
+    `
+		INSERT INTO ncaa_conferences (school, conference, updated_at)
+		VALUES ($1, $2, now())
+		ON CONFLICT (school) DO UPDATE SET
+			conference = EXCLUDED.conference,
+			updated_at = now()
+		`,
+    [school, conference],
+  );
+}
+
+async function saveScoreSetting(client, { name, value, notes }) {
+  await client.query(
+    `
+		INSERT INTO prospect_score_settings (name, value, notes, updated_at)
+		VALUES ($1, $2, $3, now())
+		ON CONFLICT (name) DO UPDATE SET
+			value = EXCLUDED.value,
+			notes = COALESCE(EXCLUDED.notes, prospect_score_settings.notes),
+			updated_at = now()
+		`,
+    [name, value, notes],
+  );
+}
+
+async function saveBenchmark(
+  client,
+  { name, league, pointsPerGame, target, notes },
+) {
+  await client.query(
+    `
+		INSERT INTO prospect_score_benchmarks (name, league, points_per_game, target, notes, updated_at)
+		VALUES ($1, $2, $3, $4, $5, now())
+		ON CONFLICT (name) DO UPDATE SET
+			league = EXCLUDED.league,
+			points_per_game = EXCLUDED.points_per_game,
+			target = EXCLUDED.target,
+			notes = EXCLUDED.notes,
+			updated_at = now()
+		`,
+    [name, league, pointsPerGame, target, notes],
+  );
+}
+
+const REFERENCE_TABLES = {
+  factor: { table: 'prospect_league_factors', key: 'league' },
+  conference: { table: 'ncaa_conferences', key: 'school' },
+  setting: { table: 'prospect_score_settings', key: 'name' },
+  benchmark: { table: 'prospect_score_benchmarks', key: 'name' },
+};
+
+/** Deletes one reference row; true when there was one. */
+async function removeReferenceRow(client, kind, key) {
+  const { table, key: column } = REFERENCE_TABLES[kind];
+  const result = await client.query(
+    `DELETE FROM ${table} WHERE ${column} = $1`,
+    [key],
+  );
+  return result.rowCount > 0;
+}
+
 module.exports = {
+  readScoringReference,
+  saveLeagueFactor,
+  saveConference,
+  saveScoreSetting,
+  saveBenchmark,
+  removeReferenceRow,
   readTeamProspects,
   listFetchTimes,
   saveTeamProspects,

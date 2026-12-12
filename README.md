@@ -106,11 +106,41 @@ The model (approved by the Product Owner, 2026-12-12; parameters in `SIMULATION_
 
 ### Team prospects
 
-`GET /team/prospects/:triCode` serves a team's prospects from a weekly copy of the unofficial NHL web API, as `{ updatedAt, prospects: [{ playerId, name, position, birthDate, headshot, currentTeam, currentLeague, draftYear, draftRound, draftOverall, draftDate }] }` (forwards, then defensemen, then goalies, in NHL order). `updatedAt` is when that team's copy was fetched; a team with no copy, or one NHL lists no prospects for (Utah, Detroit and Vancouver on 2026-12-12), is `{ updatedAt: null or the fetch time, prospects: [] }`. A tri-code that is not three letters is a 400; `?league=ahl|pwhl` is a 404. Requests only read `team_prospects` and `draft_years` (migration 019) and never call NHL.
+`GET /team/prospects/:triCode` serves a team's prospects from a weekly copy of the unofficial NHL web API, as `{ updatedAt, prospects: [{ playerId, name, position, birthDate, headshot, currentTeam, currentLeague, draftYear, draftRound, draftOverall, draftDate }], youngPlayers: [same shape] }`, each list ranked by one blended score (API-TEAMCARD-07, below). `youngPlayers` are the organization's prospects on its NHL roster now (NHL roster through the shared 24-hour roster cache; if the roster can't be read, those whose current club is the NHL). Sent down, a player is a prospect again. Players older than 25 are in neither list (settings `prospectMaxAge` and `youngPlayerMaxAge`). Each player also has `age`, `rank`, `score` (0-100), `rankBasis` (`draftPosition` or `performance`), `alwaysListed`, `currentSeason` and `nhlEquivalentPoints`. `updatedAt` is when that team's copy was fetched; a team with no copy, or one NHL lists no prospects for (Utah, Detroit and Vancouver on 2026-12-12), is `{ updatedAt: null or the fetch time, prospects: [], youngPlayers: [] }`. A tri-code that is not three letters is a 400; `?league=ahl|pwhl` is a 404. Requests read `team_prospects`, `draft_years` (migration 019) and the reference tables (migration 021). The only NHL call one can cause is the team's roster, at most daily through the roster cache.
 
 Fields the source lacks are `null`. `currentTeam`/`currentLeague` are the club a prospect plays for, not the NHL organization: the latest season's regular-season row of the player landing's `seasonTotals` with the most games (international tournaments and camps such as `WJC-20` and `Prospects Challenge` left out). `draftDate` is the Eastern date the prospect's draft started (its first day, not the day of the pick), from `/v1/draft/picks/{year}/1` `broadcastStartTimeUTC`; NHL has that from the 2023 draft on, so earlier picks are `null`. Each draft year is fetched once by the refresh and stored raw in `draft_years` (migration 019); a year that failed is tried again on the next refresh. Names and clubs repair UTF-8 text NHL serves mis-decoded as Windows-1252 or Latin-1 (`LuleÃ¥ HF` → `Luleå HF`).
 
+**Ranking (API-TEAMCARD-07).** It is computed on read from the stored payloads, never stored.
+- `currentSeason` is `{ season, league, conference, gamesPlayed, goals, assists, points, savePct }`: the real, unadjusted totals of the current club row. `season` is last season's for a player with no games yet this season. `savePct` is a goalie's save percentage as a fraction (`0.915`), `null` for skaters. `conference` is an NCAA school's conference (from the `ncaa_conferences` table, by school name), else `null`.
+- `nhlEquivalentPoints` is points per game times the league's NHLe factor, per 82 games. It is `null` for goalies and for leagues without a factor. It is for ranking; clients show the real stats.
+- The NHLe factors live in the `prospect_league_factors` table, keyed by the NHL API's league names, with NCAA keyed by conference. Every factor names its source, and there are none without one. Leagues not listed, and NCAA schools whose conference is unknown or has no factor, score by draft position.
+- The score (`src/slices/prospects/prospectScore.js`, default parameters in `SCORE_MODEL`, set with the Product Owner on 2026-12-12 so that a 100 is exceptional; rows in `prospect_score_settings` override them):
+  - **Draft position:** 90 for the first pick, halving every 32 picks (draft position alone never reaches 100).
+  - **Skater stats:** NHL-equivalent points per 82 games on a curve, 100 × (points / 75)^0.35, so 75 or more scores 100. Bands: good 60+, great 75+, exceptional 95+. For example, a point per game in the OHL scores 68 and 1.5 per game scores 78.
+  - **Age adjustment:** before the curve, NHL-equivalent points are multiplied by 1.15 for each year the skater is younger than 20 that season, and divided by 1.15 for each year older. Age is taken on September 15 (settings `ageAdjustPerYear`, `ageReference`). The examples above are at age 20.
+  - **Goalie stats:** save percentage from .880 (0) to .935 (100) on the same 0.35 curve, with NHL save percentage counted .025 higher (`goalieNhlSavePctBonus`). Phased in by games played against draft position, games / (games + 8), so a small sample cannot top a team.
+  - **First year** (within 365 days of the draft): draft position with stats phased in by games played, half at 40 games. After that, a skater by stats only. Where stats cannot count (a league without a factor), the score falls back to draft position.
+  - **Undrafted:** stats only (a goalie's phased in against 0), 0 when they cannot count.
+  - `rankBasis` says which part carries more than half the score. `alwaysListed` marks first-round picks of the latest draft (this year's from July on, else last year's).
+  - **Ties:** broken by the earlier draft pick, then by name.
+
 `POST /team/prospects/dispatch` (`Bearer CRON_SECRET`, rate-limited) is the notifier's weekly call. Each call refreshes up to 8 teams whose copy is missing or older than six days (never-fetched first, then oldest), and returns `{ refreshed, failed, remaining }`; a full refresh is four calls of roughly 5-10 s. A team refresh fetches `/v1/prospects/{team}` and `/v1/player/{id}/landing` for every prospect (about 20-40 calls per team, 6 at a time) and stores the raw payloads; it is mapped on read. A failed team keeps its last good copy and is retried on the next call. A landing that fails is taken from the previous copy; with none, the team fails rather than storing a half-fetched copy. NHL's 404 for a team list means no prospects; for a landing, that player's landing fields are `null`.
+
+#### Prospect ranking reference data
+
+The ranking's reference data lives in our own tables (migration 021), seeded with the values agreed with the Product Owner on 2026-12-12: `prospect_league_factors` (NHLe factor by league or NCAA conference, with source, verified flag and notes), `ncaa_conferences` (school to conference), `prospect_score_settings` (overrides of `SCORE_MODEL` by name) and `prospect_score_benchmarks` (sense checks such as "OHL, 1.5 points per game, great"). Change it from the project folder on the server, with no code change. The API picks changes up within 5 minutes:
+
+```bash
+pnpm prospects:reference list [factors|conferences|settings|benchmarks]
+pnpm prospects:reference check                      # scores each benchmark; exits 1 on a miss
+pnpm prospects:reference set-factor USHL 0.2 --source "Who, publication, date" [--verified] [--notes TEXT]
+pnpm prospects:reference set-conference "Maryville Univ." "Independent"
+pnpm prospects:reference set-setting skaterCurveExponent 0.35
+pnpm prospects:reference set-benchmark "USHL 1.0 ppg" USHL 1 --target good
+pnpm prospects:reference remove factor|conference|setting|benchmark KEY
+```
+
+A factor needs a source and must be above 0 and at most 1. A setting must be one of `SCORE_MODEL`'s names, and removing one returns it to the code default.
 
 ### Team injuries
 

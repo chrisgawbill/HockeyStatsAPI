@@ -101,12 +101,13 @@ function createContainer(overrides = {}) {
     scheduleService,
     fetchScoreboardGames,
   });
+  const teamService = createTeamService({ ...platform, playerStatsService });
+  const rosterService = createRosterService(platform);
   const prospectService = createProspectService({
     ...platform,
     standingsService,
+    rosterService,
   });
-  const teamService = createTeamService({ ...platform, playerStatsService });
-  const rosterService = createRosterService(platform);
   const injuryService = createInjuryService({ ...platform, rosterService });
   const lineService = createLineService({ ...platform, scheduleService });
   const statLeaderService = createStatLeaderService({

@@ -20,6 +20,10 @@ const { createTeamRouter } = require('#presentation/routes/team.js');
 // Montréal prospects and one undrafted Dallas prospect (8484523); each
 // landing keeps its last five seasonTotals rows.
 const PROSPECTS = require('./fixtures/prospects/prospects_MTL_trimmed.json');
+const {
+  REFERENCE,
+  seedRows,
+} = require('./fixtures/prospects/scoringReference.js');
 const LANDINGS = require('./fixtures/prospects/landings_MTL_trimmed.json');
 
 // Draft payload headers as read live 2026-12-12 (picks lists left out):
@@ -56,7 +60,9 @@ function storedRow(overrides = {}) {
 
 function byId(response) {
   return Object.fromEntries(
-    response.prospects.map((prospect) => [prospect.playerId, prospect]),
+    [...response.prospects, ...(response.youngPlayers ?? [])].map(
+      (prospect) => [prospect.playerId, prospect],
+    ),
   );
 }
 
@@ -70,9 +76,51 @@ function createMemoryRepository(rows = {}, draftRows = {}) {
   const drafts = new Map(
     Object.entries(draftRows).map(([year, payload]) => [Number(year), payload]),
   );
+  const reference = seedRows();
   return {
     table,
     drafts,
+    reference,
+    referenceReads: 0,
+    async readScoringReference() {
+      this.referenceReads += 1;
+      return reference;
+    },
+    async saveLeagueFactor(client, row) {
+      reference.factors = [
+        ...reference.factors.filter((entry) => entry.league !== row.league),
+        row,
+      ];
+    },
+    async saveConference(client, row) {
+      reference.conferences = [
+        ...reference.conferences.filter((entry) => entry.school !== row.school),
+        row,
+      ];
+    },
+    async saveScoreSetting(client, row) {
+      reference.settings = [
+        ...reference.settings.filter((entry) => entry.name !== row.name),
+        row,
+      ];
+    },
+    async saveBenchmark(client, row) {
+      reference.benchmarks = [
+        ...reference.benchmarks.filter((entry) => entry.name !== row.name),
+        { ...row, points_per_game: row.pointsPerGame },
+      ];
+    },
+    async removeReferenceRow(client, kind, key) {
+      const [list, field] = {
+        factor: ['factors', 'league'],
+        conference: ['conferences', 'school'],
+        setting: ['settings', 'name'],
+        benchmark: ['benchmarks', 'name'],
+      }[kind];
+      const before = reference[list].length;
+      reference[list] = reference[list].filter((entry) => entry[field] !== key);
+      return reference[list].length < before;
+    },
     async readDraftYears(client, draftYears) {
       return draftYears
         .filter((year) => drafts.has(year))
@@ -130,7 +178,12 @@ function landingRoutes(landings = LANDINGS) {
   );
 }
 
-function createService({ teams = ['MTL'], routes = {}, repository } = {}) {
+function createService({
+  teams = ['MTL'],
+  routes = {},
+  repository,
+  rosterService,
+} = {}) {
   const nhlApi = createNhlStub(routes);
   const service = createProspectService({
     nhlApi,
@@ -142,6 +195,7 @@ function createService({ teams = ['MTL'], routes = {}, repository } = {}) {
     },
     withTransaction: (callback) => callback({}),
     repository,
+    rosterService,
     now: () => NOW,
   });
   return { service, nhlApi };
@@ -169,15 +223,35 @@ test('API-TEAMCARD-02 Verify: repairs Latin-1 mojibake and leaves real text alon
 });
 
 test('API-TEAMCARD-02 Verify: maps saved prospect payloads to the route contract', () => {
-  const response = mapTeamProspects(storedRow());
+  const response = mapTeamProspects(
+    storedRow(),
+    {},
+    { todayMs: NOW, reference: REFERENCE },
+  );
   assert.equal(response.updatedAt, new Date(NOW - DAY_MS).toISOString());
-  assert.equal(response.prospects.length, 6);
-  assert.equal(response.prospects.at(-1).playerId, 8484170, 'goalies last');
-  assert.equal(response.prospects.at(-1).position, 'G');
+  // Without a roster, the two whose club is the NHL are young players.
+  assert.equal(response.prospects.length, 4);
+  assert.deepEqual(
+    response.prospects.map((prospect) => prospect.rank),
+    [1, 2, 3, 4],
+    'sorted by rank (API-TEAMCARD-07)',
+  );
+  assert.deepEqual(
+    response.youngPlayers
+      .map((player) => [player.rank, player.playerId])
+      .sort(),
+    [
+      [1, 8484170],
+      [2, 8483424],
+    ].sort(),
+    'Fowler (goalie, NHL) first since the goalie scale was eased',
+  );
   const prospects = byId(response);
+  const { rank: erikssonRank, ...eriksson } = prospects[8484448];
+  assert.ok(erikssonRank >= 1 && erikssonRank <= 4);
 
   // SHL club with a broken accent on the current season's row.
-  assert.deepEqual(prospects[8484448], {
+  assert.deepEqual(eriksson, {
     playerId: 8484448,
     name: 'Filip Eriksson',
     position: PROSPECTS.forwards.find((p) => p.id === 8484448).positionCode,
@@ -189,6 +263,23 @@ test('API-TEAMCARD-02 Verify: maps saved prospect payloads to the route contract
     draftRound: 6,
     draftOverall: 165,
     draftDate: null,
+    currentSeason: {
+      season: '20262027',
+      league: 'SHL',
+      conference: null,
+      gamesPlayed: 22,
+      goals: 5,
+      assists: 7,
+      points: 12,
+      savePct: null,
+    },
+    age: 22,
+    // 12 points in 22 SHL games x 0.58 x 82 = 25.9 NHLe; aged 21 that
+    // season: x 1.15 ** -1 = 22.5; (22.5 / 75) ** 0.35 = 65.7.
+    score: 65.7,
+    rankBasis: 'performance',
+    alwaysListed: false,
+    nhlEquivalentPoints: 25.9,
   });
   // With the stored draft payloads: the draft's start date, Eastern.
   const dated = byId(mapTeamProspects(storedRow(), DRAFTS));
@@ -224,6 +315,7 @@ test('API-TEAMCARD-02 Verify: missing source fields map to null', () => {
     draftRound: null,
     draftOverall: null,
     draftDate: null,
+    currentSeason: null,
   });
   const onlyLanding = mapProspect(
     { id: 2, lastName: { default: 'Smith' } },
@@ -233,7 +325,11 @@ test('API-TEAMCARD-02 Verify: missing source fields map to null', () => {
   assert.equal(onlyLanding.birthDate, '2006-01-02');
   assert.equal(onlyLanding.headshot, 'h.png');
   assert.equal(onlyLanding.currentTeam, null);
-  assert.deepEqual(mapTeamProspects(null), { updatedAt: null, prospects: [] });
+  assert.deepEqual(mapTeamProspects(null), {
+    updatedAt: null,
+    prospects: [],
+    youngPlayers: [],
+  });
   assert.deepEqual(
     mapTeamProspects(storedRow({ prospects: { forwards: [] } })).prospects,
     [],
@@ -438,14 +534,15 @@ test('API-TEAMCARD-02 Verify: GET /team/prospects/:triCode and the dispatch rout
 
   const found = await request(app, '/team/prospects/mtl');
   assert.equal(found.status, 200);
-  assert.equal(found.body.prospects.length, 6);
+  assert.equal(found.body.prospects.length, 4);
+  assert.equal(found.body.youngPlayers.length, 2);
   assert.equal(found.body.updatedAt, new Date(NOW - DAY_MS).toISOString());
   assert.deepEqual(nhlApi.calls, [], 'a request never calls NHL');
 
   const missing = await request(app, '/team/prospects/UTA');
   assert.deepEqual(missing, {
     status: 200,
-    body: { updatedAt: null, prospects: [] },
+    body: { updatedAt: null, prospects: [], youngPlayers: [] },
     headers: missing.headers,
   });
   assert.equal((await request(app, '/team/prospects/TORONTO')).status, 400);
@@ -529,4 +626,125 @@ test('API-TEAMCARD-02 Verify: refresh fetches each missing draft year once and t
   assert.equal(prospects[8484448].draftDate, '2023-06-28');
   assert.equal(prospects[8485598].draftYear, 2025);
   assert.equal(prospects[8485598].draftDate, null, 'until 2025 is fetched');
+});
+
+test('API-TEAMCARD-07 Verify: the ranking reads the stored reference, cached, and edits apply', async () => {
+  const repository = createMemoryRepository({ MTL: storedRow() });
+  const { service } = createService({ repository });
+  const eriksson = async () =>
+    (await service.getTeamProspects('MTL')).prospects.find(
+      (prospect) => prospect.playerId === 8484448,
+    );
+  assert.equal((await eriksson()).score, 65.7, 'SHL factor from the table');
+  await service.getTeamProspects('MTL');
+  assert.equal(repository.referenceReads, 1, 'read once, then cached');
+
+  // A new SHL factor (and a stored setting) applies on the next read.
+  await service.setLeagueFactor({
+    league: 'SHL',
+    factor: '0.6',
+    source: 'Test source',
+  });
+  await service.setScoreSetting({ name: 'skaterCurveExponent', value: '1' });
+  const changed = await eriksson();
+  assert.equal(changed.nhlEquivalentPoints, 26.8);
+  assert.equal(changed.score, 31.1, '26.8 / 1.15 / 75 on a straight line');
+  assert.equal(repository.referenceReads, 2);
+
+  // Without the factor, the prospect falls back to draft position.
+  assert.equal(await service.removeReference('factor', 'SHL'), true);
+  assert.equal((await eriksson()).nhlEquivalentPoints, null);
+  assert.equal(await service.removeReference('factor', 'SHL'), false);
+
+  // Removing a setting returns it to the code's default.
+  assert.equal(
+    await service.removeReference('setting', 'skaterCurveExponent'),
+    true,
+  );
+  const results = await service.checkBenchmarks();
+  assert.equal(results.length, 10);
+  assert.ok(
+    results.find((result) => result.name === 'OHL 1.0 ppg').meetsTarget,
+  );
+});
+
+test('API-TEAMCARD-07 Verify: reference edits are validated', async () => {
+  const { service } = createService({ repository: createMemoryRepository() });
+  const rejects = (promiseFn, pattern) =>
+    assert.rejects(promiseFn, (error) => {
+      assert.equal(error.status, 400);
+      assert.match(error.message, pattern);
+      return true;
+    });
+  await rejects(
+    () => service.setLeagueFactor({ league: 'USHL', factor: 0.2 }),
+    /source/,
+  );
+  await rejects(
+    () => service.setLeagueFactor({ league: 'USHL', factor: 1.2, source: 'x' }),
+    /at most 1/,
+  );
+  await rejects(
+    () => service.setLeagueFactor({ league: 'USHL', factor: 'a', source: 'x' }),
+    /number/,
+  );
+  await rejects(
+    () => service.setScoreSetting({ name: 'bogus', value: 1 }),
+    /Unknown setting/,
+  );
+  await rejects(
+    () =>
+      service.setBenchmark({
+        name: 'x',
+        league: 'OHL',
+        pointsPerGame: 1,
+        target: 'elite',
+      }),
+    /Target/,
+  );
+  await rejects(() => service.removeReference('team', 'x'), /Unknown kind/);
+  await rejects(
+    () => service.setConference({ school: 'Maryville Univ.', conference: '' }),
+    /Conference/,
+  );
+});
+
+test('API-TEAMCARD-07 Verify: young players are those on the NHL roster now; older players drop out', async () => {
+  // Product Owner: "he could count towards a young player if he's currently
+  // playing in the NHL. If he's not, then he's still a prospect", and
+  // "prospects should have an age limit of like 25".
+  const rosterCalls = [];
+  let rosterIds = [8484170, 8484448];
+  const rosterService = {
+    async getRoster(triCode, seasonId) {
+      rosterCalls.push([triCode, seasonId]);
+      if (!rosterIds) throw new Error('NHL down');
+      return { players: rosterIds.map((id) => ({ id })) };
+    },
+  };
+  const repository = createMemoryRepository({ MTL: storedRow() });
+  const { service } = createService({ repository, rosterService });
+  const ids = (list) => list.map((player) => player.playerId).sort();
+
+  // Beck (NHL games this season) was sent down: a prospect again. Eriksson
+  // was called up: a young player.
+  let result = await service.getTeamProspects('MTL');
+  assert.deepEqual(ids(result.youngPlayers), [8484170, 8484448]);
+  assert.ok(ids(result.prospects).includes(8483424));
+  assert.deepEqual(rosterCalls, [['MTL', '20262027']]);
+
+  // Roster unavailable: the current club decides.
+  rosterIds = null;
+  result = await service.getTeamProspects('MTL');
+  assert.deepEqual(ids(result.youngPlayers), [8483424, 8484170]);
+
+  // Age limits (ages on 2026-12-12: Harris 23, Punnett 23, Beck 22,
+  // Eriksson 22, Fowler 22, Mooney 19).
+  rosterIds = [8484170];
+  await service.setScoreSetting({ name: 'prospectMaxAge', value: 22 });
+  await service.setScoreSetting({ name: 'youngPlayerMaxAge', value: 21 });
+  result = await service.getTeamProspects('MTL');
+  assert.deepEqual(ids(result.prospects), [8483424, 8484448, 8485598]);
+  assert.deepEqual(result.youngPlayers, [], 'Fowler, 22, is over 21');
+  assert.ok(result.prospects.every((prospect) => prospect.age <= 22));
 });

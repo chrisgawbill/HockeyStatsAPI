@@ -5,6 +5,11 @@ const {
   listProspectIds,
   listDraftYears,
 } = require('#slices/prospects/mappers/prospectMapper.js');
+const {
+  SCORE_MODEL,
+  buildScoreModel,
+  scoreBenchmark,
+} = require('#slices/prospects/prospectScore.js');
 
 /** A stored copy younger than this is not refreshed again. */
 const REFRESH_AFTER_MS = 6 * 24 * 60 * 60 * 1000;
@@ -13,6 +18,9 @@ const TEAMS_PER_CALL = 8;
 /** Landing lookups in flight at once for one team. */
 const LANDING_CONCURRENCY = 6;
 const TRI_CODE_PATTERN = /^[A-Z]{3}$/;
+/** The scoring reference tables are read at most this often per process. */
+const REFERENCE_CACHE_MS = 5 * 60 * 1000;
+const BENCHMARK_TARGETS = ['good', 'great', 'exceptional'];
 const EMPTY_PROSPECTS = { forwards: [], defensemen: [], goalies: [] };
 
 /** Runs `worker` over `items`, at most `limit` at a time, keeping input order. */
@@ -31,6 +39,31 @@ async function mapWithConcurrency(items, limit, worker) {
   return results;
 }
 
+/** Stored reference rows in the shape `mapTeamProspects` takes. */
+function toScoringReference(rows) {
+  return {
+    factors: Object.fromEntries(rows.factors.map((row) => [row.league, row])),
+    conferences: Object.fromEntries(
+      rows.conferences.map((row) => [row.school, row.conference]),
+    ),
+    model: buildScoreModel(rows.settings),
+  };
+}
+
+function requireText(value, what) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) throw createError(400, `${what} is required.`);
+  return text;
+}
+
+function requireNumber(value, what) {
+  const number = Number(value);
+  if (value === '' || value == null || !Number.isFinite(number)) {
+    throw createError(400, `${what} must be a number.`);
+  }
+  return number;
+}
+
 function isNotFound(error) {
   return error?.response?.status === 404;
 }
@@ -45,6 +78,7 @@ function isNotFound(error) {
  *   nhlApi: { axiosNhl: { get: (path: string) => Promise<{ data: any }> } },
  *   seasons: typeof import('#platform/seasonHelper.js'),
  *   standingsService: { getStandings: (seasonId: string) => Promise<{ standings: { teamId: string }[] }> },
+ *   rosterService?: { getRoster: (triCode: string, seasonId: string) => Promise<{ players?: { id: number }[] }> },
  *   withTransaction: (callback: (client: any) => Promise<any>) => Promise<any>,
  *   repository?: typeof defaultRepository,
  *   now?: () => number,
@@ -54,10 +88,59 @@ function createProspectService({
   nhlApi,
   seasons,
   standingsService,
+  rosterService = null,
   withTransaction,
   repository = defaultRepository,
   now = Date.now,
 }) {
+  let referenceCache = null;
+
+  /**
+   * The scoring reference (league factors, NCAA conferences, score
+   * settings), read from the database at most every REFERENCE_CACHE_MS.
+   */
+  async function loadReference(client) {
+    if (
+      referenceCache &&
+      now() - referenceCache.loadedAt < REFERENCE_CACHE_MS
+    ) {
+      return referenceCache.reference;
+    }
+    const rows = await repository.readScoringReference(client);
+    const reference = toScoringReference(rows);
+    referenceCache = { loadedAt: now(), reference };
+    return reference;
+  }
+
+  /** Runs a reference write and drops this process's cached copy. */
+  async function writeReference(callback) {
+    const result = await withTransaction(callback);
+    referenceCache = null;
+    return result;
+  }
+
+  /**
+   * The team's NHL roster now, as a Set of player ids, from the shared
+   * roster cache (24 h). Null when there is no roster service or it fails;
+   * the mapper then goes by the current club.
+   */
+  async function readNhlRosterIds(triCode) {
+    if (!rosterService) return null;
+    try {
+      const roster = await rosterService.getRoster(
+        triCode,
+        seasons.getCurrentSeasonId(),
+      );
+      return new Set((roster.players ?? []).map((player) => player.id));
+    } catch (error) {
+      console.warn(
+        `Roster ${triCode} unavailable for prospects:`,
+        error.message,
+      );
+      return null;
+    }
+  }
+
   function readStored(triCode) {
     return withTransaction((client) =>
       repository.readTeamProspects(client, triCode),
@@ -163,18 +246,23 @@ function createProspectService({
   }
 
   return {
-    /** `{ updatedAt, prospects }` from the stored copy; no NHL call. */
+    /**
+     * `{ updatedAt, prospects, youngPlayers }` from the stored copy. The only
+     * other read is the team's NHL roster, through the shared roster cache.
+     */
     async getTeamProspects(triCode) {
       const code = String(triCode).toUpperCase();
       if (!TRI_CODE_PATTERN.test(code)) {
         throw createError(400, 'Invalid team tri-code.');
       }
+      const nhlRosterIds = await readNhlRosterIds(code);
       return withTransaction(async (client) => {
         const row = await repository.readTeamProspects(client, code);
         const draftRows = await repository.readDraftYears(
           client,
           listDraftYears(row?.landings),
         );
+        const reference = await loadReference(client);
         return mapTeamProspects(
           row,
           Object.fromEntries(
@@ -183,7 +271,127 @@ function createProspectService({
               draftRow.payload,
             ]),
           ),
+          { reference, nhlRosterIds },
         );
+      });
+    },
+
+    /** Every reference row, for `pnpm prospects:reference list`. */
+    listReference() {
+      return withTransaction((client) =>
+        repository.readScoringReference(client),
+      );
+    },
+
+    /** Adds or replaces a league's (or NCAA conference's) NHLe factor. */
+    async setLeagueFactor({
+      league,
+      factor,
+      source,
+      verified = false,
+      notes = null,
+    }) {
+      const row = {
+        league: requireText(league, 'League'),
+        factor: requireNumber(factor, 'Factor'),
+        source: requireText(source, 'A source'),
+        verified: Boolean(verified),
+        notes: notes ?? null,
+      };
+      if (!(row.factor > 0 && row.factor <= 1)) {
+        throw createError(400, 'Factor must be above 0 and at most 1.');
+      }
+      await writeReference((client) =>
+        repository.saveLeagueFactor(client, row),
+      );
+      return row;
+    },
+
+    /** Sets an NCAA school's conference (school as NHL's teamName). */
+    async setConference({ school, conference }) {
+      const row = {
+        school: requireText(school, 'School'),
+        conference: requireText(conference, 'Conference'),
+      };
+      await writeReference((client) => repository.saveConference(client, row));
+      return row;
+    },
+
+    /** Sets one score parameter; the name must be one of SCORE_MODEL's. */
+    async setScoreSetting({ name, value, notes = null }) {
+      if (!Object.hasOwn(SCORE_MODEL, name)) {
+        throw createError(
+          400,
+          `Unknown setting ${name}. Known: ${Object.keys(SCORE_MODEL).join(', ')}.`,
+        );
+      }
+      const row = { name, value: requireNumber(value, 'Value'), notes };
+      await writeReference((client) =>
+        repository.saveScoreSetting(client, row),
+      );
+      return row;
+    },
+
+    /** Adds or replaces a sense-check benchmark. */
+    async setBenchmark({ name, league, pointsPerGame, target, notes = null }) {
+      const row = {
+        name: requireText(name, 'Name'),
+        league: requireText(league, 'League'),
+        pointsPerGame: requireNumber(pointsPerGame, 'Points per game'),
+        target,
+        notes,
+      };
+      if (!(row.pointsPerGame > 0)) {
+        throw createError(400, 'Points per game must be above 0.');
+      }
+      if (!BENCHMARK_TARGETS.includes(target)) {
+        throw createError(
+          400,
+          `Target must be ${BENCHMARK_TARGETS.join(', ')}.`,
+        );
+      }
+      await writeReference((client) => repository.saveBenchmark(client, row));
+      return row;
+    },
+
+    /**
+     * Removes a reference row: `kind` is factor, conference, setting (back
+     * to the code default) or benchmark. True when one was removed.
+     */
+    async removeReference(kind, key) {
+      if (!['factor', 'conference', 'setting', 'benchmark'].includes(kind)) {
+        throw createError(400, `Unknown kind ${kind}.`);
+      }
+      return writeReference((client) =>
+        repository.removeReferenceRow(client, kind, requireText(key, 'Key')),
+      );
+    },
+
+    /**
+     * Scores every stored benchmark with the stored factors and settings:
+     * `[{ name, league, pointsPerGame, target, score, band, meetsTarget }]`.
+     */
+    async checkBenchmarks() {
+      const rows = await withTransaction((client) =>
+        repository.readScoringReference(client),
+      );
+      const { factors, model } = toScoringReference(rows);
+      return rows.benchmarks.map((benchmark) => {
+        const pointsPerGame = benchmark.points_per_game;
+        return {
+          name: benchmark.name,
+          league: benchmark.league,
+          pointsPerGame,
+          target: benchmark.target,
+          ...scoreBenchmark(
+            {
+              league: benchmark.league,
+              pointsPerGame,
+              target: benchmark.target,
+            },
+            { factors, model },
+          ),
+        };
       });
     },
 
@@ -240,4 +448,6 @@ module.exports = {
   createProspectService,
   REFRESH_AFTER_MS,
   TEAMS_PER_CALL,
+  REFERENCE_CACHE_MS,
+  toScoringReference,
 };

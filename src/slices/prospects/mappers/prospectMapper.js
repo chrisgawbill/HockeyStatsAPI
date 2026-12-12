@@ -4,6 +4,12 @@
  * Runs on every read; nothing normalized is stored.
  */
 
+const {
+  SCORE_MODEL,
+  scoreProspect,
+  rankProspects,
+} = require('#slices/prospects/prospectScore.js');
+
 const POSITION_GROUPS = ['forwards', 'defensemen', 'goalies'];
 
 /**
@@ -129,17 +135,57 @@ function listDraftYears(landings) {
 }
 
 /**
+ * The real (unadjusted) totals of the current club season, or null:
+ * `{ season, league, conference, gamesPlayed, goals, assists, points,
+ * savePct }`. `conference` is an NCAA school's conference from
+ * `conferences` (school -> conference, the `ncaa_conferences` table); null
+ * when unknown, and for other leagues.
+ * `season` (e.g. `20262027`) is the latest season the player has club games
+ * in, which is last season's for one who has not played yet this season.
+ * `savePct` is a goalie's save percentage as a fraction (0.915), null for
+ * skaters.
+ */
+function mapCurrentSeason(club, position, conferences = {}) {
+  if (!club) return null;
+  return {
+    season: club.season != null ? String(club.season) : null,
+    league: club.leagueAbbrev ?? null,
+    conference:
+      club.leagueAbbrev === 'NCAA'
+        ? (conferences[repairMojibake(club.teamName?.default)] ?? null)
+        : null,
+    gamesPlayed: club.gamesPlayed ?? null,
+    goals: club.goals ?? null,
+    assists: club.assists ?? null,
+    points: club.points ?? null,
+    savePct: position === 'G' ? (club.savePctg ?? null) : null,
+  };
+}
+
+/**
+ * The most recent NHL draft as of `todayMs`: this year's from July on (the
+ * draft is in late June), else last year's.
+ */
+function findLatestDraftYear(todayMs) {
+  const today = new Date(todayMs);
+  return today.getUTCMonth() >= 6
+    ? today.getUTCFullYear()
+    : today.getUTCFullYear() - 1;
+}
+
+/**
  * One prospect in the route's shape. Fields the source lacks are null.
  * `draftPayloads` holds raw draft payloads by year; `draftDate` is that
- * draft's start date.
+ * draft's start date. `conferences` maps NCAA schools to conferences.
  */
-function mapProspect(prospect, landing, draftPayloads = {}) {
+function mapProspect(prospect, landing, draftPayloads = {}, conferences = {}) {
   const club = pickCurrentClub(landing?.seasonTotals);
   const draft = landing?.draftDetails;
+  const position = prospect.positionCode ?? null;
   return {
     playerId: prospect.id ?? null,
     name: buildName(prospect.firstName, prospect.lastName),
-    position: prospect.positionCode ?? null,
+    position,
     birthDate: prospect.birthDate ?? landing?.birthDate ?? null,
     headshot: prospect.headshot ?? landing?.headshot ?? null,
     currentTeam: repairMojibake(club?.teamName?.default) ?? null,
@@ -150,6 +196,7 @@ function mapProspect(prospect, landing, draftPayloads = {}) {
     draftDate: draft?.year
       ? readDraftStartDate(draftPayloads[draft.year])
       : null,
+    currentSeason: mapCurrentSeason(club, position, conferences),
   };
 }
 
@@ -164,18 +211,77 @@ function listProspects(prospectsPayload) {
   return POSITION_GROUPS.flatMap((group) => prospectsPayload?.[group] ?? []);
 }
 
+/** Age in whole years on `todayMs`, or null without a birth date. */
+function ageOn(birthDate, todayMs) {
+  if (!birthDate) return null;
+  const [year, month, day] = String(birthDate).split('-').map(Number);
+  if (!year) return null;
+  const today = new Date(todayMs);
+  const hadBirthday =
+    today.getUTCMonth() + 1 > month ||
+    (today.getUTCMonth() + 1 === month && today.getUTCDate() >= day);
+  return today.getUTCFullYear() - year - (hadBirthday ? 0 : 1);
+}
+
 /**
- * A stored row in the route's shape: `{ updatedAt, prospects }`.
- * `draftPayloads` holds the raw draft payloads by year.
+ * A stored row in the route's shape: `{ updatedAt, prospects, youngPlayers }`,
+ * each list ranked by the blended score (API-TEAMCARD-07).
+ *
+ * - `youngPlayers`: players on the team's NHL roster now (`nhlRosterIds`, a
+ *   Set of NHL player ids). Sent down, a player is a prospect again. Without
+ *   a roster (`nhlRosterIds` null), a player whose current club is in the
+ *   NHL counts as on it.
+ * - Players older than `prospectMaxAge` (prospects) or `youngPlayerMaxAge`
+ *   (young players) are left out. A player without a birth date stays.
+ *
+ * `draftPayloads` holds the raw draft payloads by year. `options.todayMs`
+ * defaults to now. `options.reference` is the stored scoring reference:
+ * `{ factors }` (NHLe factor rows by league or NCAA conference),
+ * `{ conferences }` (school -> conference) and `{ model }` (the score's
+ * parameters). Without factors every skater scores by draft position.
  */
-function mapTeamProspects(row, draftPayloads = {}) {
-  if (!row) return { updatedAt: null, prospects: [] };
+function mapTeamProspects(
+  row,
+  draftPayloads = {},
+  { todayMs = Date.now(), reference = {}, nhlRosterIds = null } = {},
+) {
+  const { factors = {}, conferences = {}, model = SCORE_MODEL } = reference;
+  if (!row) return { updatedAt: null, prospects: [], youngPlayers: [] };
   const landings = row.landings ?? {};
+  const latestDraftYear = findLatestDraftYear(todayMs);
+  const prospects = [];
+  const youngPlayers = [];
+  for (const prospect of listProspects(row.prospects)) {
+    const mapped = mapProspect(
+      prospect,
+      landings[String(prospect.id)],
+      draftPayloads,
+      conferences,
+    );
+    const age = ageOn(mapped.birthDate, todayMs);
+    const onNhlRoster = nhlRosterIds
+      ? nhlRosterIds.has(mapped.playerId)
+      : mapped.currentSeason?.league === 'NHL';
+    const maxAge = onNhlRoster ? model.youngPlayerMaxAge : model.prospectMaxAge;
+    if (age != null && age > maxAge) continue;
+    const { score, rankBasis, alwaysListed, nhlEquivalentPoints } =
+      scoreProspect(
+        { ...mapped, season: mapped.currentSeason },
+        { factors, todayMs, latestDraftYear, model },
+      );
+    (onNhlRoster ? youngPlayers : prospects).push({
+      ...mapped,
+      age,
+      score,
+      rankBasis,
+      alwaysListed,
+      nhlEquivalentPoints,
+    });
+  }
   return {
     updatedAt: new Date(row.fetched_at).toISOString(),
-    prospects: listProspects(row.prospects).map((prospect) =>
-      mapProspect(prospect, landings[String(prospect.id)], draftPayloads),
-    ),
+    prospects: rankProspects(prospects),
+    youngPlayers: rankProspects(youngPlayers),
   };
 }
 
@@ -187,4 +293,7 @@ module.exports = {
   listProspectIds,
   listDraftYears,
   readDraftStartDate,
+  mapCurrentSeason,
+  findLatestDraftYear,
+  ageOn,
 };
