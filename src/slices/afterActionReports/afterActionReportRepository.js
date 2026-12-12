@@ -2,7 +2,7 @@
 async function listFavoriteTeams(client, userId) {
   const { rows: favoriteTeamRows } = await client.query(
     `
-		SELECT team_tri_code, league, created_at, push_muted, tier, label
+		SELECT team_tri_code, league, created_at, push_muted, tier, label, is_primary
 		FROM favorite_teams
 		WHERE user_id = $1
 		ORDER BY created_at, league, team_tri_code
@@ -114,7 +114,61 @@ async function updateFavoriteTeamCategory(
   return updatedRowCount;
 }
 
+/**
+ * Makes one favorite the user's only primary team, clearing the previous one
+ * in the same transaction. Returns false when the team is not a favorite.
+ * Takes the same per-user lock as adding a favorite, so two tabs cannot both
+ * set a primary.
+ */
+async function setPrimaryFavoriteTeam(client, { userId, triCode, league }) {
+  await client.query(
+    "SELECT pg_advisory_xact_lock(hashtext('favorite_teams'), $1::int)",
+    [userId],
+  );
+  const { rowCount: favoriteCount } = await client.query(
+    `
+		SELECT 1 FROM favorite_teams
+		WHERE user_id = $1 AND team_tri_code = $2 AND league = $3
+		`,
+    [userId, triCode, league],
+  );
+  if (!favoriteCount) return false;
+  await client.query(
+    `
+		UPDATE favorite_teams
+		SET is_primary = false
+		WHERE user_id = $1 AND is_primary
+			AND NOT (team_tri_code = $2 AND league = $3)
+		`,
+    [userId, triCode, league],
+  );
+  await client.query(
+    `
+		UPDATE favorite_teams
+		SET is_primary = true
+		WHERE user_id = $1 AND team_tri_code = $2 AND league = $3
+		`,
+    [userId, triCode, league],
+  );
+  return true;
+}
+
+/** Clears a favorite's primary flag; returns the updated row count (0 when not a favorite). */
+async function clearPrimaryFavoriteTeam(client, { userId, triCode, league }) {
+  const { rowCount: updatedRowCount } = await client.query(
+    `
+		UPDATE favorite_teams
+		SET is_primary = false
+		WHERE user_id = $1 AND team_tri_code = $2 AND league = $3
+		`,
+    [userId, triCode, league],
+  );
+  return updatedRowCount;
+}
+
 module.exports = {
+  setPrimaryFavoriteTeam,
+  clearPrimaryFavoriteTeam,
   updateFavoriteTeamCategory,
   updateFavoritePushMuted,
   listFavoriteTeams,

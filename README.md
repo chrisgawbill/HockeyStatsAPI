@@ -41,14 +41,17 @@ After Action Reports are computed on request, not by a background job (the hoste
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/favorites` | `{ favorites: [{ league, triCode, since, pushMuted, tier, label }] }`, both leagues |
+| `GET /api/favorites` | `{ favorites: [{ league, triCode, since, pushMuted, tier, label, isPrimary }] }`, both leagues |
 | `PUT /api/favorites/:triCode` / `DELETE /api/favorites/:triCode` | Add or remove a favorite; returns `{ favorites }` (re-PUT keeps tier and label); 404 unknown AHL team, 409 past 5 teams across both leagues (accounts already over 5 keep theirs) |
 | `PATCH /api/favorites/:triCode` | Body `{ tier?, label? }` (at least one); returns `{ favorites }`; 400 bad tier/label/empty body/bad code, 404 if not a favorite |
+| `PUT /api/favorites/:triCode/primary` / `DELETE /api/favorites/:triCode/primary` | Make that favorite the user's only primary team (the previous one is cleared in the same transaction), or clear it; returns `{ favorites }`; 404 if not a favorite, 409 for an AHL favorite on `PUT` |
 | `GET /api/after-action-reports` | `{ reports, unreadCount }`, newest first, at most 25 |
 | `POST /api/after-action-reports/:gameId/read` | Mark one report read (204) |
 | `POST /api/after-action-reports/read-all` | Mark the whole inbox read |
 
 `GET /api/favorites` and the favorites routes also return `pushMuted: boolean` per favorite. Every favorite team and favorite player also carries a fan category (migration 006, display only: no effect on reports or push): `tier` is `diehard`, `fan` (default for new and existing favorites) or `curious`, and `label` is optional free text (emoji allowed) or `null`. `PATCH` trims the label, caps it at 24 user-perceived characters, and treats `null` or an empty string as clearing it. All of these require `Authorization: Bearer <session token>` from `POST /api/auth/google` or `POST /api/auth/discord`.
+
+Each favorite team also carries `isPrimary` (migration 018): the one team the home favorite team card follows. At most one per user, enforced by a partial unique index; existing favorites start as not primary, unfavoriting the primary team leaves none, and refavoriting it does not bring the flag back. Only NHL favorites can be primary, since the card is NHL only.
 
 AHL and NHL favorites share one list each (migration 015 adds `league`, `nhl` for existing rows, to `favorite_teams` and `favorite_players` and to their keys, since AHL tri-codes and player ids can match NHL ones). Every favorite team and player route with a tri-code or player id, `/push-mute` included, takes `?league=nhl|ahl` (default `nhl`; anything else is a 400), so the same code or id can be favorited once per league. The 5-team and 10-player limits count both leagues together. AHL team codes are 2-4 letters (Coachella Valley is `CV`) and must be an AHL team this season; an AHL player must appear in this season's AHL skater or goalie table (so one without a game yet is a 404), and AHL favorites have no headshot. After Action Reports, game pushes and the Weekly Player Report read only NHL favorites; AHL favorites are listed but produce no reports or pushes.
 
