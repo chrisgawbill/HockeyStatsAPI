@@ -12,6 +12,8 @@ const {
   createPlayoffOddsService,
   getNhlDay,
   listRemainingGames,
+  listUnplayedGames,
+  findLastCompleteDay,
 } = require('#slices/playoffOdds/playoffOddsService.js');
 const { createStandingsRouter } = require('#presentation/routes/standings.js');
 
@@ -505,4 +507,129 @@ test('the dispatch needs the cron secret', async () => {
   assert.equal(authorized.status, 200);
   assert.deepEqual(authorized.body, { ran: false, reason: 'games-not-final' });
   assert.equal(calls.dispatch, 1);
+});
+
+// --- Run on demand (pnpm playoff-odds:run) ---
+
+// 2027-01-16 16:00 ET: today's first game is final, its second is live.
+const AFTERNOON = Date.parse('2027-01-16T21:00:00Z');
+const TODAY = '2027-01-16';
+
+/** The round robin with game ids: games 0 and 1 today, the rest tomorrow. */
+function buildOnDemandSchedule() {
+  return FIXTURE_GAMES.map((game, index) => ({
+    ...toScheduleGame(game, index < 2 ? TODAY : '2027-01-17'),
+    gameId: index,
+  }));
+}
+
+/** Standings with game 0 counted (its two teams one game further on). */
+function standingsAfterGameZero() {
+  const [{ homeTeam, awayTeam }] = FIXTURE_GAMES;
+  return FIXTURE_TEAMS.map((team) =>
+    toStandingsRow(
+      [homeTeam, awayTeam].includes(team.triCode)
+        ? { ...team, gamesPlayed: team.gamesPlayed + 1 }
+        : team,
+    ),
+  );
+}
+
+test('unplayed games follow the freshest state; live games are not played', () => {
+  const games = [
+    { gameId: 1, date: TODAY, gameState: 'FUT' },
+    { gameId: 2, date: TODAY, gameState: 'FUT' },
+    { gameId: 3, date: '2027-01-15', gameState: 'OFF' },
+    { gameId: 4, date: '2027-01-14', gameState: 'PPD' },
+    { gameId: 5, date: TODAY, gameState: 'FUT', isPreseason: true },
+  ];
+  const fresh = new Map([
+    [1, 'FINAL'],
+    [2, 'LIVE'],
+  ]);
+  const unplayed = listUnplayedGames(games, fresh);
+  assert.deepEqual(
+    unplayed.map((game) => game.gameId),
+    [2, 4],
+  );
+  assert.equal(findLastCompleteDay(unplayed, fresh, TODAY), '2027-01-15');
+  assert.equal(
+    findLastCompleteDay(
+      [{ gameId: 9, date: '2027-01-20', gameState: 'FUT' }],
+      new Map(),
+      TODAY,
+    ),
+    TODAY,
+    'no game left today: through today',
+  );
+  assert.equal(
+    findLastCompleteDay(
+      [{ gameId: 4, date: '2027-01-14', gameState: 'PPD' }],
+      new Map(),
+      TODAY,
+    ),
+    TODAY,
+    'a postponed game does not hold the date back',
+  );
+  assert.equal(
+    findLastCompleteDay(
+      [{ gameId: 8, date: '2027-03-01', gameState: 'FUT' }],
+      new Map(),
+      '2027-03-01',
+    ),
+    '2027-02-28',
+  );
+});
+
+test('a run on demand counts each game once, with games still live', async () => {
+  const harness = createDispatchHarness({
+    standingsRows: standingsAfterGameZero(),
+    scheduleGames: buildOnDemandSchedule(),
+    scoreboardGames: [
+      { id: 0, gameState: 'FINAL' },
+      { id: 1, gameState: 'LIVE' },
+    ],
+  });
+
+  const result = await harness.service.runNow(AFTERNOON);
+
+  assert.equal(result.ran, true, JSON.stringify(result));
+  assert.equal(result.basedOnGamesThrough, '2027-01-15');
+  assert.deepEqual(harness.scoreboardDates, [TODAY]);
+  const stored = harness.storedRows.get(SEASON);
+  assert.equal(stored.based_on_games_through, '2027-01-15');
+  assert.equal(stored.teams.length, FIXTURE_TEAMS.length);
+
+  // That evening's nightly run still goes ahead once every game is final.
+  harness.scoreboardGames = [
+    { id: 0, gameState: 'OFF' },
+    { id: 1, gameState: 'OFF' },
+  ];
+  const nightly = await harness.service.runNightlySimulation(
+    Date.parse('2027-01-17T04:30:00Z'),
+  );
+  assert.notEqual(nightly.reason, 'already-ran');
+});
+
+test('a run on demand waits when a final is not in the standings yet', async () => {
+  const harness = createDispatchHarness({
+    standingsRows: FIXTURE_TEAMS.map(toStandingsRow),
+    scheduleGames: buildOnDemandSchedule(),
+    scoreboardGames: [{ id: 0, gameState: 'FINAL' }],
+  });
+  assert.deepEqual(await harness.service.runNow(AFTERNOON), {
+    ran: false,
+    reason: 'standings-behind-schedule',
+  });
+  assert.equal(harness.simulateCalls, 0);
+  assert.equal(harness.storedRows.size, 0);
+});
+
+test('a run on demand never reruns a finished season', async () => {
+  const harness = createDispatchHarness();
+  harness.storedRows.set(SEASON, { season_over: true });
+  assert.deepEqual(await harness.service.runNow(AFTERNOON), {
+    ran: false,
+    reason: 'season-over',
+  });
 });

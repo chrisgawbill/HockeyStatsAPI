@@ -16,6 +16,9 @@ const NHL_DAY_FORMAT = new Intl.DateTimeFormat('en-CA', {
 /** Scoreboard states that let the night's run go ahead (a postponed game is not waited on). */
 const SETTLED_GAME_STATES = new Set(['FINAL', 'OFF', 'PPD']);
 const POSTPONED_GAME_STATE = 'PPD';
+/** States of a game already counted in the standings. */
+const PLAYED_GAME_STATES = new Set(['FINAL', 'OFF']);
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The NHL day (Eastern YYYY-MM-DD) whose games a call at `nowMs` waits on. */
 function getNhlDay(nowMs) {
@@ -49,6 +52,51 @@ function listRemainingGames(scheduleGames, nhlDay) {
       !game.isPreseason &&
       (game.date > nhlDay || game.gameState === POSTPONED_GAME_STATE),
   );
+}
+
+/**
+ * For a run at any time of day (`runNow`): the regular-season games not
+ * played yet, judged by each game's freshest state (the scoreboard's where
+ * `freshStateByGameId` has it, else the schedule's). A live or upcoming game
+ * is not played; only FINAL and OFF are. Paired with standings fetched at the
+ * same moment, every game is counted exactly once, which `findLeagueMismatch`
+ * then checks.
+ */
+function listUnplayedGames(scheduleGames, freshStateByGameId = new Map()) {
+  return scheduleGames.filter(
+    (game) =>
+      !game.isPlayoff &&
+      !game.isPreseason &&
+      !PLAYED_GAME_STATES.has(
+        freshStateByGameId.get(game.gameId) ?? game.gameState,
+      ),
+  );
+}
+
+/** The Eastern date before `date` (YYYY-MM-DD). */
+function previousDay(date) {
+  return new Date(Date.parse(`${date}T12:00:00Z`) - DAY_MS)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/**
+ * The last date whose games are all played: the day before the earliest
+ * unplayed game that is not postponed, and never later than `today`. A
+ * mid-evening run is stored as through yesterday, so that night's nightly
+ * run still goes ahead.
+ */
+function findLastCompleteDay(unplayedGames, freshStateByGameId, today) {
+  const nextDates = unplayedGames
+    .filter(
+      (game) =>
+        (freshStateByGameId.get(game.gameId) ?? game.gameState) !==
+        POSTPONED_GAME_STATE,
+    )
+    .map((game) => game.date)
+    .sort();
+  if (nextDates.length === 0 || nextDates[0] > today) return today;
+  return previousDay(nextDates[0]);
 }
 
 /**
@@ -137,14 +185,20 @@ function createPlayoffOddsService({
     return isEveryGameSettled ? null : 'games-not-final';
   }
 
-  /** Simulates from fresh standings and the season schedule and stores the result. */
-  async function simulateAndStore({ seasonId, nhlDay, nowMs }) {
+  /**
+   * Simulates from fresh standings and the season schedule and stores the
+   * result. `selectRemaining(scheduleGames)` gives the games still to play
+   * and the date the result counts as through.
+   */
+  async function simulateAndStore({ seasonId, nowMs, selectRemaining }) {
     const [standingsRows, seasonSchedule] = await Promise.all([
       standingsService.fetchCurrentStandingsRows(),
       scheduleService.getSeasonSchedule(seasonId),
     ]);
     const teams = standingsRows.map(readStandingsTeam);
-    const remainingGames = listRemainingGames(seasonSchedule.games, nhlDay);
+    const { remainingGames, basedOnGamesThrough } = selectRemaining(
+      seasonSchedule.games,
+    );
     const mismatch = findLeagueMismatch(
       teams,
       remainingGames,
@@ -159,13 +213,13 @@ function createPlayoffOddsService({
       teams,
       remainingGames,
       compareRecords: isSeasonOver ? compareNhlStandingsOrder : undefined,
-      seed: Number(nhlDay.replaceAll('-', '')),
+      seed: Number(basedOnGamesThrough.replaceAll('-', '')),
     });
     const durationMs = Date.now() - startedMs;
     await withTransaction((client) =>
       repository.savePlayoffOdds(client, {
         seasonId,
-        basedOnGamesThrough: nhlDay,
+        basedOnGamesThrough,
         simulatedAt: new Date(nowMs).toISOString(),
         runs: simulation.runs,
         seasonOver: isSeasonOver,
@@ -174,7 +228,7 @@ function createPlayoffOddsService({
     );
     return {
       ran: true,
-      basedOnGamesThrough: nhlDay,
+      basedOnGamesThrough,
       runs: simulation.runs,
       seasonOver: isSeasonOver,
       durationMs,
@@ -203,7 +257,57 @@ function createPlayoffOddsService({
       const storedOdds = await readStoredOdds(seasonId);
       const reasonToWait = await findReasonToWait(storedOdds, nhlDay);
       if (reasonToWait) return { ran: false, reason: reasonToWait };
-      return await simulateAndStore({ seasonId, nhlDay, nowMs });
+      return await simulateAndStore({
+        seasonId,
+        nowMs,
+        selectRemaining: (scheduleGames) => ({
+          remainingGames: listRemainingGames(scheduleGames, nhlDay),
+          basedOnGamesThrough: nhlDay,
+        }),
+      });
+    },
+
+    /**
+     * A run on demand (`pnpm playoff-odds:run`), whatever the time of day and
+     * even with games live: one cutoff, now. Standings are fetched fresh, the
+     * scoreboards of the NHL day and today give the freshest game states, and
+     * every regular-season game not FINAL or OFF is still to play (live games
+     * included, as the standings do not count them yet). When a game has just
+     * gone final but the standings have not caught up, it returns
+     * `{ ran: false, reason: 'standings-behind-schedule' }`; try again a few
+     * minutes later. The result is stored as through the last day whose games
+     * are all played, so it never stops that night's nightly run.
+     */
+    async runNow(nowMs = Date.now()) {
+      const seasonId = seasons.getCurrentSeasonId(new Date(nowMs));
+      const storedOdds = await readStoredOdds(seasonId);
+      if (storedOdds?.season_over) return { ran: false, reason: 'season-over' };
+      const today = NHL_DAY_FORMAT.format(new Date(nowMs));
+      const scoreboardDates = [...new Set([getNhlDay(nowMs), today])];
+      const scoreboardGames = (
+        await Promise.all(scoreboardDates.map(fetchScoreboardGames))
+      ).flat();
+      const freshStateByGameId = new Map(
+        scoreboardGames.map((game) => [game.id, game.gameState]),
+      );
+      return await simulateAndStore({
+        seasonId,
+        nowMs,
+        selectRemaining: (scheduleGames) => {
+          const unplayedGames = listUnplayedGames(
+            scheduleGames,
+            freshStateByGameId,
+          );
+          return {
+            remainingGames: unplayedGames,
+            basedOnGamesThrough: findLastCompleteDay(
+              unplayedGames,
+              freshStateByGameId,
+              today,
+            ),
+          };
+        },
+      });
     },
   };
 }
@@ -212,5 +316,7 @@ module.exports = {
   createPlayoffOddsService,
   getNhlDay,
   listRemainingGames,
+  listUnplayedGames,
+  findLastCompleteDay,
   readStandingsTeam,
 };

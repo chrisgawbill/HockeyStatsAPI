@@ -90,6 +90,18 @@ Every schedule read (season, club season, club week) overlays these boxscores, s
 
 `POST /standings/playoff-odds/dispatch` (`Bearer CRON_SECRET`, rate-limited) is the notifier's nightly call. A call belongs to the NHL day of the Eastern date 12 hours earlier. It returns `{ ran: false, reason }` without work when that day already has a result (`already-ran`), a game of that day on the NHL scoreboard is not final or postponed (`games-not-final`), the standings have not caught up with the schedule (`standings-behind-schedule`: every team's games played plus games left must match), the standings are from another season, or the season is over and stored. Otherwise it fetches fresh standings (`/standings/now`, skipping the cache), takes the regular-season games after that day (and postponed ones) from the season schedule, simulates, stores, and returns `{ ran: true, basedOnGamesThrough, runs, seasonOver, durationMs }`. A failure is an error response and the previous night's result stays.
 
+#### Run the odds by hand
+
+On the server, from the project folder (`cd /home/chris_dev/projects/HockeyStatsAPI`), run:
+
+```bash
+pnpm playoff-odds:run
+```
+
+It simulates now and stores the result exactly where the nightly run does, so `GET /standings/playoff-odds` serves it straight away; it takes a few seconds and uses the API's `.env` (the API itself can keep running). It works at any time of day, games live or not, from one cutoff: **now**. Standings are fetched fresh from the NHL, today's and the NHL day's scoreboards give each game's current state, and every regular-season game that is not `FINAL` or `OFF` is still to play (a live game counts as not played, as the NHL standings do not count it yet). So no game is counted twice or missed, and the run checks that: every team's games played plus games left must agree.
+
+It prints the result as JSON and exits `0` when it stored a run. Exit `1` means it did not run, with the reason: `standings-behind-schedule` right after a game goes final, before the NHL standings catch up (wait a few minutes and run it again), or `season-over`. Exit `2` is an error (no database configured, NHL unreachable); nothing is stored then. The result is stored as through the last day whose games are all played (yesterday during an evening of games), so that night's nightly run still goes ahead, and its seed is that date.
+
 The model (approved by the Product Owner, 2026-12-12; parameters in `SIMULATION_MODEL` in `src/slices/playoffOdds/playoffSimulation.js`): 10,000 runs seeded by the NHL day, so a night can be reproduced. Team strength is points percentage pulled toward .500 by 20 games of .500 hockey. A game's home win chance is log5 of the two strengths plus 4 points of home ice (kept within 5-95%), and 23% of games reach overtime or a shootout (the loser gets a point). Seeding is the NHL format (top 3 per division, two wild cards per conference) with ties broken by points, regulation wins, regulation plus overtime wins, wins, current goal differential, then a coin flip. Approximated: head-to-head is skipped, and every overtime or shootout win counts as a regulation plus overtime win. The playoffs are the fixed NHL bracket (the better division winner meets the second wild card; no re-seeding), best of seven, 2-2-1-1-1 with home ice to the team higher in the league standings, every game played with the same strengths. Once no regular-season game is left, the seeds come from the NHL's final standings order (playoff, seed and opponent odds are 100 or 0), Cup odds come from simulating that bracket once, and the result is not recomputed. A full run with the whole season left takes about 0.6 s and yields to the event loop every 250 runs.
 
 ### Team prospects
