@@ -46,6 +46,12 @@ const { HOCKEYTECH_LEAGUES } = require('#slices/ahl/hockeytechLeagues.js');
 const { createAhlService } = require('#slices/ahl/ahlService.js');
 const { createAhlReadService } = require('#slices/ahl/ahlReadService.js');
 const {
+  createPlayoffOddsService,
+} = require('#slices/playoffOdds/playoffOddsService.js');
+const {
+  fetchScoreboardGames,
+} = require('#slices/pushNotifications/activeGames.js');
+const {
   createRinkQuestProfileService,
 } = require('#slices/rinkQuestProfiles/rinkQuestProfileService.js');
 
@@ -83,6 +89,12 @@ function createContainer(overrides = {}) {
     playerStatsService,
   });
   const standingsService = createStandingsService(platform);
+  const playoffOddsService = createPlayoffOddsService({
+    ...platform,
+    standingsService,
+    scheduleService,
+    fetchScoreboardGames,
+  });
   const teamService = createTeamService({ ...platform, playerStatsService });
   const rosterService = createRosterService(platform);
   const lineService = createLineService({ ...platform, scheduleService });
@@ -142,6 +154,7 @@ function createContainer(overrides = {}) {
     ...platform,
     scheduleService,
     standingsService,
+    playoffOddsService,
     teamService,
     rosterService,
     lineService,

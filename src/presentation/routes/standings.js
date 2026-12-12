@@ -5,16 +5,51 @@ const {
 const {
   validateLeague,
   pickLeagueService,
+  nhlOnly,
 } = require('#presentation/middleware/validateLeague.js');
+const {
+  dispatchRateLimiter: defaultDispatchRateLimiter,
+} = require('#presentation/middleware/rateLimiter.js');
+const { assertBearerSecret } = require('#platform/bearerSecret.js');
 
 /**
  * GET /standings/?season=&league=
  * Reads the validated season from `req.seasonId` and returns whatever the
  * standings service (or the HockeyTech read service of `league=ahl|pwhl`) produces. No
  * fetching, caching, or mapping lives here.
+ *
+ * GET  /standings/playoff-odds           the stored nightly odds (NHL only)
+ * POST /standings/playoff-odds/dispatch  Bearer CRON_SECRET; the notifier's
+ *                                        nightly call -> { ran, reason? }
  */
-function createStandingsRouter({ standingsService, hockeytechReadServices }) {
+function createStandingsRouter({
+  standingsService,
+  playoffOddsService,
+  hockeytechReadServices,
+  dispatchRateLimiter = defaultDispatchRateLimiter,
+}) {
   const router = express.Router();
+
+  router.get('/playoff-odds', nhlOnly, async (req, res, next) => {
+    try {
+      res.send(await playoffOddsService.getPlayoffOdds());
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post(
+    '/playoff-odds/dispatch',
+    dispatchRateLimiter,
+    async (req, res, next) => {
+      try {
+        assertBearerSecret(req.get('authorization'), process.env.CRON_SECRET);
+        res.send(await playoffOddsService.runNightlySimulation());
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 
   router.get('/', validateSeason, validateLeague, async (req, res, next) => {
     try {

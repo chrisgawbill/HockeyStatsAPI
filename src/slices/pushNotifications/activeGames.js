@@ -54,4 +54,8 @@ async function listRecentScoreboardGames(now = Date.now()) {
   );
 }
 
-module.exports = { hasActiveGames, listRecentScoreboardGames };
+module.exports = {
+  hasActiveGames,
+  listRecentScoreboardGames,
+  fetchScoreboardGames,
+};
