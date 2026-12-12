@@ -3,8 +3,8 @@
 Copied from HockeyStatsWebApp `docs/tickets/API-TEAMCARD-01.md` (design:
 `docs/favorite-team-card-design.md` decision 1 there).
 
-**Status:** ACTIVE (implemented on `feature/primary-favorite-team`; the
-NHL-only rule awaits the Product Owner's confirmation)
+**Status:** ACTIVE (implemented and confirmed; DONE once merged and
+deployed)
 
 **Goal:** A signed-in user can mark one favorite team as their primary team,
 and every favorites read says which one it is, so the home favorite team card
@@ -14,10 +14,8 @@ follows it.
 
 - 2026-12-12: the card follows one primary favorite team that sets its
   colors; add a Make primary option now, backed by this flag (Product Owner).
-- Product Owner checkpoint (open): may an AHL favorite be primary?
-  Implemented with the recommendation, NHL only (`PUT` is a 409 for an AHL
-  favorite). Allowing AHL is a one-line change in
-  `afterActionReportService.setPrimary`.
+- 2026-12-12, Product Owner checkpoint: only an NHL favorite can be primary
+  (`PUT` is a 409 for an AHL favorite), since the card is NHL only.
 
 **Delivered:**
 
