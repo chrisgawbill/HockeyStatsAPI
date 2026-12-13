@@ -197,6 +197,7 @@ test('roster mappers guard names and flatten every position bucket', () => {
     number: 29,
     position: 'C',
     headshot: '',
+    birthDate: null,
   });
 
   const rosterContract = mapRoster({
@@ -208,6 +209,22 @@ test('roster mappers guard names and flatten every position bucket', () => {
   assert.deepEqual(
     rosterContract.players.map((player) => player.id),
     [1, 2, 3],
+  );
+});
+
+test('API-TEAMCARD-03 Verify: roster players carry their birth date, or null', () => {
+  const withDate = mapRosterPlayer({
+    id: 8476981,
+    firstName: { default: 'Josh' },
+    lastName: { default: 'Anderson' },
+    birthDate: '1994-05-07',
+  });
+  assert.equal(withDate.birthDate, '1994-05-07');
+  assert.equal(mapRosterPlayer({ id: 2 }).birthDate, null, 'field missing');
+  assert.equal(
+    mapRosterPlayer({ id: 3, birthDate: 'May 7, 1994' }).birthDate,
+    null,
+    'not an ISO date',
   );
 });
 

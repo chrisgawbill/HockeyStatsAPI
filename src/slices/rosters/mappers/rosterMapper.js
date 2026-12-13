@@ -18,6 +18,8 @@
  * @property {number} number        - sweaterNumber (defensive: 0 if missing)
  * @property {string} position      - raw positionCode: C | L | R | D | G
  * @property {string} headshot      - "" if missing
+ * @property {string|null} birthDate - ISO "YYYY-MM-DD", null if missing
+ *                                     (API-TEAMCARD-03)
  */
 
 /**
@@ -37,8 +39,11 @@ function mapRosterPlayer(rawPlayer) {
   const number = rawPlayer.sweaterNumber ?? 0;
   const position = rawPlayer.positionCode ?? '';
   const headshot = rawPlayer.headshot ?? '';
+  const birthDate = /^\d{4}-\d{2}-\d{2}$/.test(rawPlayer.birthDate ?? '')
+    ? rawPlayer.birthDate
+    : null;
 
-  return { id, name, number, position, headshot };
+  return { id, name, number, position, headshot, birthDate };
 }
 
 /**
