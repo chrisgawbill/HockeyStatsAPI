@@ -1,0 +1,346 @@
+{
+  "seasonId": 20262027,
+  "gameTypeId": 2,
+  "gameLog": [
+    {
+      "gameId": 2026020515,
+      "gameDate": "2026-12-12",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "CBJ",
+      "goals": 0,
+      "assists": 3,
+      "points": 3,
+      "toi": "20:44"
+    },
+    {
+      "gameId": 2026020500,
+      "gameDate": "2026-12-10",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "ANA",
+      "goals": 0,
+      "assists": 2,
+      "points": 2,
+      "toi": "27:03"
+    },
+    {
+      "gameId": 2026020486,
+      "gameDate": "2026-12-08",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "VGK",
+      "goals": 1,
+      "assists": 0,
+      "points": 1,
+      "toi": "25:59"
+    },
+    {
+      "gameId": 2026020478,
+      "gameDate": "2026-12-06",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "OTT",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "27:30"
+    },
+    {
+      "gameId": 2026020465,
+      "gameDate": "2026-12-05",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "FLA",
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "toi": "23:37"
+    },
+    {
+      "gameId": 2026020445,
+      "gameDate": "2026-12-02",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "TBL",
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "toi": "26:12"
+    },
+    {
+      "gameId": 2026020435,
+      "gameDate": "2026-11-30",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "UTA",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "28:15"
+    },
+    {
+      "gameId": 2026020415,
+      "gameDate": "2026-11-28",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "VGK",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "22:34"
+    },
+    {
+      "gameId": 2026020397,
+      "gameDate": "2026-11-25",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "COL",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "21:55"
+    },
+    {
+      "gameId": 2026020379,
+      "gameDate": "2026-11-23",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "LAK",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "29:31"
+    },
+    {
+      "gameId": 2026020365,
+      "gameDate": "2026-11-21",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "PHI",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "29:07"
+    },
+    {
+      "gameId": 2026020352,
+      "gameDate": "2026-11-19",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "CAR",
+      "goals": 2,
+      "assists": 0,
+      "points": 2,
+      "toi": "27:39"
+    },
+    {
+      "gameId": 2026020345,
+      "gameDate": "2026-11-18",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "NJD",
+      "goals": 0,
+      "assists": 3,
+      "points": 3,
+      "toi": "26:44"
+    },
+    {
+      "gameId": 2026020331,
+      "gameDate": "2026-11-16",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "NYR",
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "toi": "28:38"
+    },
+    {
+      "gameId": 2026020315,
+      "gameDate": "2026-11-14",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "COL",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "27:04"
+    },
+    {
+      "gameId": 2026020299,
+      "gameDate": "2026-11-12",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "BOS",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "21:33"
+    },
+    {
+      "gameId": 2026020287,
+      "gameDate": "2026-11-10",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "MIN",
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "toi": "26:47"
+    },
+    {
+      "gameId": 2026020268,
+      "gameDate": "2026-11-07",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "TOR",
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "toi": "22:55"
+    },
+    {
+      "gameId": 2026020251,
+      "gameDate": "2026-11-05",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "UTA",
+      "goals": 0,
+      "assists": 2,
+      "points": 2,
+      "toi": "27:00"
+    },
+    {
+      "gameId": 2026020237,
+      "gameDate": "2026-11-03",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "WPG",
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "toi": "24:14"
+    },
+    {
+      "gameId": 2026020223,
+      "gameDate": "2026-10-31",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "PIT",
+      "goals": 0,
+      "assists": 2,
+      "points": 2,
+      "toi": "23:47"
+    },
+    {
+      "gameId": 2026020209,
+      "gameDate": "2026-10-29",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "DAL",
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "toi": "21:55"
+    },
+    {
+      "gameId": 2026020191,
+      "gameDate": "2026-10-27",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "STL",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "22:04"
+    },
+    {
+      "gameId": 2026020182,
+      "gameDate": "2026-10-25",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "WPG",
+      "goals": 1,
+      "assists": 0,
+      "points": 1,
+      "toi": "21:12"
+    },
+    {
+      "gameId": 2026020166,
+      "gameDate": "2026-10-23",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "CHI",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "22:04"
+    },
+    {
+      "gameId": 2026020141,
+      "gameDate": "2026-10-20",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "SJS",
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "toi": "25:46"
+    },
+    {
+      "gameId": 2026020126,
+      "gameDate": "2026-10-17",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "BUF",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "26:38"
+    },
+    {
+      "gameId": 2026020106,
+      "gameDate": "2026-10-14",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "WSH",
+      "goals": 1,
+      "assists": 1,
+      "points": 2,
+      "toi": "24:14"
+    },
+    {
+      "gameId": 2026020092,
+      "gameDate": "2026-10-13",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "BUF",
+      "goals": 1,
+      "assists": 1,
+      "points": 2,
+      "toi": "27:07"
+    },
+    {
+      "gameId": 2026020075,
+      "gameDate": "2026-10-10",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "DET",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "26:30"
+    },
+    {
+      "gameId": 2026020058,
+      "gameDate": "2026-10-08",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "NSH",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "24:43"
+    },
+    {
+      "gameId": 2026020045,
+      "gameDate": "2026-10-06",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "CAR",
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "toi": "29:21"
+    },
+    {
+      "gameId": 2026020026,
+      "gameDate": "2026-10-03",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "PIT",
+      "goals": 0,
+      "assists": 3,
+      "points": 3,
+      "toi": "29:06"
+    },
+    {
+      "gameId": 2026020002,
+      "gameDate": "2026-09-29",
+      "teamAbbrev": "MTL",
+      "opponentAbbrev": "TOR",
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "toi": "24:07"
+    }
+  ]
+}

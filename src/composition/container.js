@@ -51,6 +51,9 @@ const {
 } = require('#slices/playoffOdds/playoffOddsService.js');
 const { createInjuryService } = require('#slices/injuries/injuryService.js');
 const {
+  createYoungCoreService,
+} = require('#slices/youngCore/youngCoreService.js');
+const {
   createProspectService,
 } = require('#slices/prospects/prospectService.js');
 const {
@@ -109,6 +112,11 @@ function createContainer(overrides = {}) {
     rosterService,
   });
   const injuryService = createInjuryService({ ...platform, rosterService });
+  const youngCoreService = createYoungCoreService({
+    ...platform,
+    rosterService,
+    standingsService,
+  });
   const lineService = createLineService({ ...platform, scheduleService });
   const statLeaderService = createStatLeaderService({
     ...platform,
@@ -169,6 +177,7 @@ function createContainer(overrides = {}) {
     playoffOddsService,
     prospectService,
     injuryService,
+    youngCoreService,
     teamService,
     rosterService,
     lineService,

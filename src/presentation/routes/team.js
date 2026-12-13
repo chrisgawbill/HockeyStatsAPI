@@ -20,6 +20,9 @@ const { assertBearerSecret } = require('#platform/bearerSecret.js');
  *   GET /team/schedule/:triCode?season=  `{ games }` sorted by date
  *   GET /team/prospects/:triCode         NHL only; the weekly prospects copy
  *   GET /team/injuries/:triCode          NHL only; ESPN injuries plus manual entries
+ *   GET /team/young-core-recent/:triCode?season=
+ *                                        NHL only; last-10 totals of roster
+ *                                        players 25 and under
  *   POST /team/prospects/dispatch        Bearer CRON_SECRET; the notifier's
  *                                        weekly refresh call
  *   GET /team/:teamId??season=           raw team summary stats
@@ -34,6 +37,7 @@ function createTeamRouter({
   lineService,
   prospectService,
   injuryService,
+  youngCoreService,
   hockeytechReadServices,
   dispatchRateLimiter = defaultDispatchRateLimiter,
 }) {
@@ -77,6 +81,19 @@ function createTeamRouter({
   router.get('/injuries/:triCode', nhlOnly, async (req, res, next) => {
     try {
       res.send(await injuryService.getTeamInjuries(req.params.triCode));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get('/young-core-recent/:triCode', nhlOnly, async (req, res, next) => {
+    try {
+      res.send(
+        await youngCoreService.getYoungCoreRecent(
+          req.params.triCode,
+          req.seasonId,
+        ),
+      );
     } catch (error) {
       next(error);
     }

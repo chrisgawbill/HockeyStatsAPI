@@ -18,21 +18,31 @@ function createStandingsService({ nhlApi, cache, seasons }) {
   const { getOrFetchCached, CACHE_TYPES } = cache;
 
   /**
-   * The standings-season index lists each season's final date (standingsEnd),
-   * so we translate a season into the date we should ask for.
+   * The standings-season index lists each season's first and final dates
+   * (standingsStart, standingsEnd).
    * @param {string} season
-   * @returns {Promise<string|null>} YYYY-MM-DD end date, or null if season unknown
+   * @returns {Promise<any|null>} the season's index entry, or null if unknown
    */
-  async function getSeasonEndDate(season) {
+  async function findIndexedSeason(season) {
     const seasonIndex = await getOrFetchCached(
       CACHE_TYPES.STANDINGS,
       'season-index',
       () => axiosNhl.get('/standings-season').then((response) => response.data),
     );
-    const matchingSeason = (seasonIndex.seasons ?? []).find(
-      (indexedSeason) => String(indexedSeason.id) === String(season),
+    return (
+      (seasonIndex.seasons ?? []).find(
+        (indexedSeason) => String(indexedSeason.id) === String(season),
+      ) ?? null
     );
-    return matchingSeason?.standingsEnd ?? null;
+  }
+
+  /**
+   * Translates a season into the date we should ask the standings for.
+   * @param {string} season
+   * @returns {Promise<string|null>} YYYY-MM-DD end date, or null if season unknown
+   */
+  async function getSeasonEndDate(season) {
+    return (await findIndexedSeason(season))?.standingsEnd ?? null;
   }
 
   /**
@@ -54,6 +64,14 @@ function createStandingsService({ nhlApi, cache, seasons }) {
   }
 
   return {
+    /**
+     * The regular season's first day (YYYY-MM-DD), or null if the season is
+     * unknown.
+     */
+    async getSeasonStartDate(season) {
+      return (await findIndexedSeason(season))?.standingsStart ?? null;
+    },
+
     /**
      * Cached standings payload for a season, with `standings` replaced by
      * normalized StandingsTeamContract rows.
