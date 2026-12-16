@@ -68,4 +68,4 @@ function parseCategoryUpdate(body) {
   return { changeTier: hasTier, tier, changeLabel: hasLabel, label };
 }
 
-module.exports = { DEFAULT_FAVORITE_TIER, parseCategoryUpdate };
+module.exports = { FAVORITE_TIERS, DEFAULT_FAVORITE_TIER, parseCategoryUpdate };

@@ -3,12 +3,16 @@ const {
   DEFAULT_FAVORITE_TIER,
   parseCategoryUpdate,
 } = require('#platform/favoriteCategory.js');
+const {
+  FAVORITE_TEAM_RULES,
+  teamLimitFor,
+  allowsPrimary,
+} = require('#platform/favoriteTeamRules.js');
 const repository = require('#slices/afterActionReports/afterActionReportRepository.js');
 
 const TRI_CODE_PATTERNS = { nhl: /^[A-Z]{3}$/, ahl: /^[A-Z]{2,4}$/ };
 const COMPLETED_GAME_STATES = new Set(['OFF', 'FINAL']);
 const MAX_REPORTS = 25;
-const MAX_FAVORITE_TEAMS = 5;
 /**
  * A game counts for a favorite when it started no more than this long before
  * the team was favorited, so favoriting mid-game or right after the final
@@ -135,6 +139,16 @@ function mapFavoriteRow(favoriteRow) {
   };
 }
 
+/** Maps a favorite_team_trim_notices row to the API shape. */
+function mapTrimNoticeRow(noticeRow) {
+  return {
+    league: noticeRow.league,
+    kept: noticeRow.kept,
+    removed: noticeRow.removed,
+    trimmedAt: new Date(noticeRow.trimmed_at).toISOString(),
+  };
+}
+
 /**
  * After Action Reports slice: a signed-in user's favorite teams and the
  * per-game reports derived from them. Reports are computed on request from
@@ -146,13 +160,16 @@ function mapFavoriteRow(favoriteRow) {
  *   seasons: typeof import('#platform/seasonHelper.js'),
  *   scheduleService: ReturnType<typeof import('#slices/schedule/scheduleService.js').createScheduleService>,
  *   ahlReadService: ReturnType<typeof import('#slices/ahl/ahlReadService.js').createAhlReadService>,
- * }} deps
+ *   favoriteTeamRules?: typeof FAVORITE_TEAM_RULES,
+ * }} deps `favoriteTeamRules` (per-league limits and primary leagues)
+ *   defaults to the shared rules in `#platform/favoriteTeamRules.js`.
  */
 function createAfterActionReportService({
   withTransaction,
   seasons,
   scheduleService,
   ahlReadService,
+  favoriteTeamRules = FAVORITE_TEAM_RULES,
 }) {
   /** The user's favorite teams in both leagues, in the API shape. */
   async function listFavorites(userId) {
@@ -235,9 +252,27 @@ function createAfterActionReportService({
     return buildAfterActionReports({ favorites, gamesByTeam, readGameIds });
   }
 
+  /** The user's trim notices not yet dismissed (API-HUB-01). */
+  async function listTrimNotices(userId) {
+    const noticeRows = await withTransaction((client) =>
+      repository.listTrimNotices(client, userId),
+    );
+    return noticeRows.map(mapTrimNoticeRow);
+  }
+
   return {
     listFavorites,
     listNhlFavorites,
+    listTrimNotices,
+
+    /** Dismisses the trim notice for a league and returns the remaining notices; 404 when there is none. */
+    async dismissTrimNotice(userId, league = 'nhl') {
+      const dismissedCount = await withTransaction((client) =>
+        repository.dismissTrimNotice(client, { userId, league }),
+      );
+      if (!dismissedCount) throw createError(404, 'No trim notice to dismiss.');
+      return { trimNotices: await listTrimNotices(userId) };
+    },
     loadGamesByTeam,
 
     /** Mutes or unmutes pushes for a favorite team; 404 if the team is not a favorite. */
@@ -275,8 +310,11 @@ function createAfterActionReportService({
     },
 
     /**
-     * Favorites a team (409 past the cap shared by both leagues) and returns
-     * the updated favorites. AHL teams must exist this season (404 otherwise).
+     * Favorites a team and returns the updated favorites. Past the league's
+     * limit it is a 409 naming the league and the limit
+     * (`{ error: 'favorite_team_limit', league, limit, message }`); teams in
+     * other leagues do not count. AHL teams must exist this season (404
+     * otherwise).
      */
     async addFavorite(userId, triCode, league = 'nhl') {
       const validTriCode = parseTriCode(triCode, league);
@@ -286,32 +324,39 @@ function createAfterActionReportService({
           seasons.getCurrentSeasonId(),
         );
       }
+      const limit = teamLimitFor(favoriteTeamRules, league);
       const added = await withTransaction((client) =>
         repository.insertFavoriteTeam(client, {
           userId,
           triCode: validTriCode,
           league,
-          limit: MAX_FAVORITE_TEAMS,
+          limit,
         }),
       );
       if (!added) {
-        throw createError(
-          409,
-          `You can favorite at most ${MAX_FAVORITE_TEAMS} teams.`,
-        );
+        throw createError(409, 'favorite_team_limit', {
+          details: {
+            league,
+            limit,
+            message: `You can favorite at most ${limit} ${league.toUpperCase()} teams.`,
+          },
+        });
       }
       return { favorites: await listFavorites(userId) };
     },
 
     /**
-     * Makes a favorite the user's only primary team and returns the updated
-     * favorites; 404 when not a favorite, 409 for an AHL favorite (the team
-     * card it drives is NHL only).
+     * Makes a favorite the user's only primary team in its league and returns
+     * the updated favorites; other leagues' primaries stay. 404 when not a
+     * favorite, 409 in a league the rules give no primary.
      */
     async setPrimary(userId, triCode, league = 'nhl') {
       const validTriCode = parseTriCode(triCode, league);
-      if (league !== 'nhl') {
-        throw createError(409, 'Only an NHL favorite can be primary.');
+      if (!allowsPrimary(favoriteTeamRules, league)) {
+        throw createError(
+          409,
+          `${league.toUpperCase()} favorites can't be primary.`,
+        );
       }
       const isFavorite = await withTransaction((client) =>
         repository.setPrimaryFavoriteTeam(client, {
@@ -383,7 +428,6 @@ function createAfterActionReportService({
 }
 
 module.exports = {
-  MAX_FAVORITE_TEAMS,
   createAfterActionReportService,
   buildAfterActionReports,
   mergeTeamGames,

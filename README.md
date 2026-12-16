@@ -15,6 +15,8 @@ pnpm start
 
 The server listens on `PORT`, defaulting to `9000`.
 
+`pnpm test` needs no database. Tests that need a real Postgres run only when `TEST_DATABASE_URL` names a database with `test` in its name (they drop and recreate its `public` schema), for example `TEST_DATABASE_URL=postgres://postgres:pw@localhost:5432/hub_test pnpm test`; otherwise they are skipped.
+
 ## Database migrations
 
 Set `CACHE_DATABASE_URL` in `.env`, then run:
@@ -41,19 +43,30 @@ After Action Reports are computed on request, not by a background job (the hoste
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/favorites` | `{ favorites: [{ league, triCode, since, pushMuted, tier, label, isPrimary }] }`, both leagues |
-| `PUT /api/favorites/:triCode` / `DELETE /api/favorites/:triCode` | Add or remove a favorite; returns `{ favorites }` (re-PUT keeps tier and label); 404 unknown AHL team, 409 past 5 teams across both leagues (accounts already over 5 keep theirs) |
+| `GET /api/favorites` | `{ favorites: [{ league, triCode, since, pushMuted, tier, label, isPrimary }], trimNotices: [{ league, kept, removed, trimmedAt }] }`, both leagues |
+| `PUT /api/favorites/:triCode` / `DELETE /api/favorites/:triCode` | Add or remove a favorite; returns `{ favorites }` (re-PUT keeps tier and label); 404 unknown AHL team; 409 past the league's limit, with `{ error: "favorite_team_limit", league, limit, message }` |
+| `DELETE /api/favorites/trim-notice?league=nhl\|ahl` | Dismiss that league's trim notice; returns `{ trimNotices }`; 404 when there is none |
 | `PATCH /api/favorites/:triCode` | Body `{ tier?, label? }` (at least one); returns `{ favorites }`; 400 bad tier/label/empty body/bad code, 404 if not a favorite |
-| `PUT /api/favorites/:triCode/primary` / `DELETE /api/favorites/:triCode/primary` | Make that favorite the user's only primary team (the previous one is cleared in the same transaction), or clear it; returns `{ favorites }`; 404 if not a favorite, 409 for an AHL favorite on `PUT` |
+| `PUT /api/favorites/:triCode/primary` / `DELETE /api/favorites/:triCode/primary` | Make that favorite the user's only primary team in its league (the league's previous one is cleared in the same transaction; other leagues' primaries stay), or clear it; returns `{ favorites }`; 404 if not a favorite |
 | `GET /api/after-action-reports` | `{ reports, unreadCount }`, newest first, at most 25 |
 | `POST /api/after-action-reports/:gameId/read` | Mark one report read (204) |
 | `POST /api/after-action-reports/read-all` | Mark the whole inbox read |
 
 `GET /api/favorites` and the favorites routes also return `pushMuted: boolean` per favorite. Every favorite team and favorite player also carries a fan category (migration 006, display only: no effect on reports or push): `tier` is `diehard`, `fan` (default for new and existing favorites) or `curious`, and `label` is optional free text (emoji allowed) or `null`. `PATCH` trims the label, caps it at 24 user-perceived characters, and treats `null` or an empty string as clearing it. All of these require `Authorization: Bearer <session token>` from `POST /api/auth/google` or `POST /api/auth/discord`.
 
-Each favorite team also carries `isPrimary` (migration 018): the one team the home favorite team card follows. At most one per user, enforced by a partial unique index; existing favorites start as not primary, unfavoriting the primary team leaves none, and refavoriting it does not bring the flag back. Only NHL favorites can be primary, since the card is NHL only.
+Each favorite team also carries `isPrimary` (migration 018): the team the home favorite team card follows in its league. At most one per user in each league (API-HUB-01, migration 023), enforced by a partial unique index on user and league; existing favorites start as not primary, unfavoriting the primary team leaves none, and refavoriting it does not bring the flag back.
 
-AHL and NHL favorites share one list each (migration 015 adds `league`, `nhl` for existing rows, to `favorite_teams` and `favorite_players` and to their keys, since AHL tri-codes and player ids can match NHL ones). Every favorite team and player route with a tri-code or player id, `/push-mute` included, takes `?league=nhl|ahl` (default `nhl`; anything else is a 400), so the same code or id can be favorited once per league. The 5-team and 10-player limits count both leagues together. AHL team codes are 2-4 letters (Coachella Valley is `CV`) and must be an AHL team this season; an AHL player must appear in this season's AHL skater or goalie table (so one without a game yet is a 404), and AHL favorites have no headshot. After Action Reports, game pushes and the Weekly Player Report read only NHL favorites; AHL favorites are listed but produce no reports or pushes.
+**Favorites per league (API-HUB-01).** A user can favorite at most 3 teams in each league; teams in other leagues do not count. The limits and the leagues that allow a primary live in one place, `src/platform/favoriteTeamRules.js` (`FAVORITE_TEAM_RULES`), which the service takes as `favoriteTeamRules` and the trim command reads; nothing else hard-codes them. Accounts already over a limit keep their teams until the one-time trim runs:
+
+```
+pnpm favorites:trim            # dry run: counts of affected accounts and teams, changes nothing
+pnpm favorites:trim --list     # dry run, with each account's kept and removed teams
+pnpm favorites:trim --apply    # the trim, only after the Product Owner's go
+```
+
+Per user and league it keeps, up to the limit, the primary team, then by fan tier (Diehard, Fan, Curious), then the earliest added (ties by tri-code). The rest are deleted with their tiers, labels and push mutes, so their After Action Reports and game pushes stop like any unfavorited team's. Each trimmed user and league gets a row in `favorite_team_trim_notices`, served in `GET /api/favorites` as `trimNotices` until dismissed. The dry run reads in a read-only transaction; the trim locks `favorite_teams` against writes while it runs, and running it again changes nothing. The trim is a command, not a migration, because migrations run on every start.
+
+AHL and NHL favorites share one list each (migration 015 adds `league`, `nhl` for existing rows, to `favorite_teams` and `favorite_players` and to their keys, since AHL tri-codes and player ids can match NHL ones). Every favorite team and player route with a tri-code or player id, `/push-mute` included, takes `?league=nhl|ahl` (default `nhl`; anything else is a 400), so the same code or id can be favorited once per league. The team limit is per league (above); the 10-player limit counts both leagues together. AHL team codes are 2-4 letters (Coachella Valley is `CV`) and must be an AHL team this season; an AHL player must appear in this season's AHL skater or goalie table (so one without a game yet is a 404), and AHL favorites have no headshot. After Action Reports, game pushes and the Weekly Player Report read only NHL favorites; AHL favorites are listed but produce no reports or pushes.
 
 The frontend should consume these routes through its configured `VITE_API_URL`; this repository does not contain frontend or design-library code.
 

@@ -13,11 +13,11 @@ async function listFavoriteTeams(client, userId) {
 }
 
 /**
- * Adds a favorite unless the user already has `limit` others in either
- * league (the cap is shared); re-favoriting
- * keeps the original `created_at`. Returns false only when the cap blocked a
- * new favorite. A per-user advisory lock serializes adds so two tabs cannot
- * both pass the cap check.
+ * Adds a favorite unless the user already has `limit` teams in that league
+ * (teams in other leagues do not count); re-favoriting keeps the original
+ * `created_at`. Returns false only when the limit blocked a new favorite. A
+ * per-user advisory lock serializes adds so two tabs cannot both pass the
+ * limit check.
  */
 async function insertFavoriteTeam(client, { userId, triCode, league, limit }) {
   await client.query(
@@ -30,7 +30,7 @@ async function insertFavoriteTeam(client, { userId, triCode, league, limit }) {
     `
 		SELECT
 			COALESCE(bool_or(team_tri_code = $2 AND league = $3), false) AS is_already_favorite,
-			count(*)::int AS favorite_count
+			count(*) FILTER (WHERE league = $3)::int AS favorite_count
 		FROM favorite_teams
 		WHERE user_id = $1
 		`,
@@ -115,8 +115,9 @@ async function updateFavoriteTeamCategory(
 }
 
 /**
- * Makes one favorite the user's only primary team, clearing the previous one
- * in the same transaction. Returns false when the team is not a favorite.
+ * Makes one favorite the user's only primary team in its league, clearing
+ * the previous one in that league in the same transaction; other leagues'
+ * primaries stay. Returns false when the team is not a favorite.
  * Takes the same per-user lock as adding a favorite, so two tabs cannot both
  * set a primary.
  */
@@ -137,8 +138,8 @@ async function setPrimaryFavoriteTeam(client, { userId, triCode, league }) {
     `
 		UPDATE favorite_teams
 		SET is_primary = false
-		WHERE user_id = $1 AND is_primary
-			AND NOT (team_tri_code = $2 AND league = $3)
+		WHERE user_id = $1 AND league = $3 AND is_primary
+			AND team_tri_code <> $2
 		`,
     [userId, triCode, league],
   );
@@ -166,7 +167,84 @@ async function clearPrimaryFavoriteTeam(client, { userId, triCode, league }) {
   return updatedRowCount;
 }
 
+/** The user's trim notices not yet dismissed (API-HUB-01), by league. */
+async function listTrimNotices(client, userId) {
+  const { rows } = await client.query(
+    `
+		SELECT league, kept, removed, trimmed_at
+		FROM favorite_team_trim_notices
+		WHERE user_id = $1 AND dismissed_at IS NULL
+		ORDER BY league
+		`,
+    [userId],
+  );
+  return rows;
+}
+
+/** Dismisses the user's trim notice for a league; returns the updated row count. */
+async function dismissTrimNotice(client, { userId, league }) {
+  const { rowCount } = await client.query(
+    `
+		UPDATE favorite_team_trim_notices
+		SET dismissed_at = now()
+		WHERE user_id = $1 AND league = $2 AND dismissed_at IS NULL
+		`,
+    [userId, league],
+  );
+  return rowCount;
+}
+
+/** Blocks writes to favorite_teams until the trim's transaction ends. */
+async function lockFavoriteTeamsForTrim(client) {
+  await client.query('LOCK TABLE favorite_teams IN SHARE ROW EXCLUSIVE MODE');
+}
+
+/** Every favorite team row, for the trim plan. */
+async function listAllFavoriteTeams(client) {
+  const { rows } = await client.query(
+    `
+		SELECT user_id, league, team_tri_code, tier, is_primary, created_at
+		FROM favorite_teams
+		ORDER BY user_id, league, created_at, team_tri_code
+		`,
+  );
+  return rows;
+}
+
+/** Deletes the teams a trim plan entry removes, with their tier, label and push mute. */
+async function deleteTrimmedFavoriteTeams(client, { userId, league, removed }) {
+  await client.query(
+    `
+		DELETE FROM favorite_teams
+		WHERE user_id = $1 AND league = $2 AND team_tri_code = ANY($3::text[])
+		`,
+    [userId, league, removed],
+  );
+}
+
+/** Records (or replaces) a user's trim notice for a league, shown until dismissed. */
+async function saveTrimNotice(client, { userId, league, kept, removed }) {
+  await client.query(
+    `
+		INSERT INTO favorite_team_trim_notices (user_id, league, kept, removed)
+		VALUES ($1, $2, $3::text[], $4::text[])
+		ON CONFLICT (user_id, league) DO UPDATE SET
+			kept = EXCLUDED.kept,
+			removed = EXCLUDED.removed,
+			trimmed_at = now(),
+			dismissed_at = NULL
+		`,
+    [userId, league, kept, removed],
+  );
+}
+
 module.exports = {
+  listTrimNotices,
+  dismissTrimNotice,
+  lockFavoriteTeamsForTrim,
+  listAllFavoriteTeams,
+  deleteTrimmedFavoriteTeams,
+  saveTrimNotice,
   setPrimaryFavoriteTeam,
   clearPrimaryFavoriteTeam,
   updateFavoriteTeamCategory,

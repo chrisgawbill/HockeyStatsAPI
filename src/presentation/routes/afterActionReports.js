@@ -7,12 +7,14 @@ const {
 /**
  * Favorite teams of both leagues, behind requireAuth. The routes with a
  * tri-code take `?league=nhl|ahl` (default nhl):
- *   GET    /api/favorites            -> { favorites: [{ league, triCode, since, pushMuted, tier, label, isPrimary }] }
+ *   GET    /api/favorites            -> { favorites: [{ league, triCode, since, pushMuted, tier, label, isPrimary }],
+ *                                        trimNotices: [{ league, kept, removed, trimmedAt }] }
+ *   DELETE /api/favorites/trim-notice  -> { trimNotices } (dismisses the league's notice)
  *   PATCH  /api/favorites/:triCode   body { tier?, label? } -> { favorites }
- *   PUT    /api/favorites/:triCode   -> { favorites }
+ *   PUT    /api/favorites/:triCode   -> { favorites } (409 past the league's limit)
  *   DELETE /api/favorites/:triCode   -> { favorites }
  *   PUT    /api/favorites/:triCode/push-mute  body { muted } -> { favorites }
- *   PUT    /api/favorites/:triCode/primary    -> { favorites } (the only primary; NHL only)
+ *   PUT    /api/favorites/:triCode/primary    -> { favorites } (the league's only primary)
  *   DELETE /api/favorites/:triCode/primary    -> { favorites }
  */
 function createFavoritesRouter({ afterActionReportService }) {
@@ -21,9 +23,25 @@ function createFavoritesRouter({ afterActionReportService }) {
 
   router.get('/', async (req, res, next) => {
     try {
-      res.send({
-        favorites: await afterActionReportService.listFavorites(req.userId),
-      });
+      const [favorites, trimNotices] = await Promise.all([
+        afterActionReportService.listFavorites(req.userId),
+        afterActionReportService.listTrimNotices(req.userId),
+      ]);
+      res.send({ favorites, trimNotices });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // Before the `/:triCode` routes, so `trim-notice` is not read as a team.
+  router.delete('/trim-notice', async (req, res, next) => {
+    try {
+      res.send(
+        await afterActionReportService.dismissTrimNotice(
+          req.userId,
+          req.league,
+        ),
+      );
     } catch (error) {
       next(error);
     }

@@ -76,6 +76,7 @@ function fakeDb() {
         };
       }
       if (sql.includes("hashtext('favorite_teams')")) return { rows: [] };
+      if (sql.includes('FROM favorite_team_trim_notices')) return { rows: [] };
       if (sql.includes('AS favorite_count')) {
         const userFavorites = db.favorites.filter((favorite) => favorite.user_id === params[0]);
         return {
