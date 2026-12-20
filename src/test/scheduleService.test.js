@@ -110,6 +110,22 @@ test('gamecenter payloads for unfinished games use the 5-minute cache', async ()
   }
 });
 
+test('landing refetches after 1 minute while live, else 5 minutes, so the scoring summary keeps up with the score', async () => {
+  const expectedTtlByCachedState = {
+    LIVE: 60 * 1000,
+    CRIT: 60 * 1000,
+    FUT: 5 * 60 * 1000,
+    FINAL: 5 * 60 * 1000,
+  };
+  for (const [gameState, ttlMs] of Object.entries(expectedTtlByCachedState)) {
+    const { cache, calls } = makeStoredCache({ id: 1, gameState });
+    const fresh = { id: 1, gameState: 'LIVE' };
+    const service = makeGamecenterService(cache, fresh);
+    assert.deepEqual(await service.getGameLanding(1), fresh);
+    assert.deepEqual(calls.reads, [Infinity, ttlMs], gameState);
+  }
+});
+
 test('play-by-play is cached raw: forever once OFF, 1 minute while live, else 5 minutes', async () => {
   const official = { id: 1, gameState: 'OFF', plays: [] };
   const offCache = makeStoredCache(official);

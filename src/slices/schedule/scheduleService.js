@@ -104,6 +104,12 @@ function shortDayOfWeek(gameDate) {
 const RECENT_TEAM_GAMES_TTL_MS = 10 * 60 * 1000;
 const GAMECENTER_TTL_MS = 5 * 60 * 1000;
 const LIVE_PLAY_BY_PLAY_TTL_MS = 60 * 1000;
+/**
+ * A live game's landing (scoring summary) refetches after this. The live poll
+ * keeps the boxscore score under a minute old, so a longer landing cache
+ * showed a new goal in the score minutes before the scoring summary.
+ */
+const LIVE_LANDING_TTL_MS = 60 * 1000;
 const LIVE_GAME_STATES = new Set(['LIVE', 'CRIT']);
 /** The live poll refreshes a started game's boxscore once it is this old. */
 const POLL_TTL_MS = 60 * 1000;
@@ -372,9 +378,13 @@ function createScheduleService({
       };
     },
 
-    /** Raw gamecenter landing payload for one game (permanent once OFF). */
+    /** Raw gamecenter landing payload for one game (permanent once OFF, 1 minute while live, otherwise 5 minutes). */
     async getGameLanding(gameID) {
-      return await getGamecenterPayload(`landing_${gameID}`, `/gamecenter/${gameID}/landing`);
+      return await getGamecenterPayload(
+        `landing_${gameID}`,
+        `/gamecenter/${gameID}/landing`,
+        { liveTtlMs: LIVE_LANDING_TTL_MS },
+      );
     },
 
     /** Raw gamecenter boxscore payload for one game (permanent once OFF). */
