@@ -415,7 +415,19 @@ test('routes pass the session user through to the service', async () => {
     },
     addFavorite: async (userId, triCode) => {
       calls.push(['add', userId, triCode]);
-      return { favorites: [{ triCode, since: 'x' }] };
+      return {
+        favorites: [
+          {
+            league: 'nhl',
+            triCode,
+            since: '2026-10-01T00:00:00.000Z',
+            pushMuted: false,
+            tier: 'fan',
+            label: null,
+            isPrimary: false,
+          },
+        ],
+      };
     },
     removeFavorite: async (userId, triCode) => {
       calls.push(['remove', userId, triCode]);

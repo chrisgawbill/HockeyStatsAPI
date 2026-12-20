@@ -30,6 +30,26 @@ function createStandingsRouter({
 }) {
   const router = express.Router();
 
+  /**
+   * @openapi
+   * /standings/playoff-odds:
+   *   get:
+   *     tags: [Standings]
+   *     summary: The latest nightly NHL playoff odds.
+   *     parameters:
+   *       - $ref: '#/components/parameters/nhlOnlyLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/PlayoffOdds'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/playoff-odds', nhlOnly, async (req, res, next) => {
     try {
       res.send(await playoffOddsService.getPlayoffOdds());
@@ -51,6 +71,27 @@ function createStandingsRouter({
     },
   );
 
+  /**
+   * @openapi
+   * /standings:
+   *   get:
+   *     tags: [Standings]
+   *     summary: League standings.
+   *     parameters:
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/StandingsResponse'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/', validateSeason, validateLeague, async (req, res, next) => {
     try {
       const service = pickLeagueService(

@@ -13,6 +13,26 @@ function createHealthRouter({ cache }) {
   const router = express.Router();
   router.use(authCheck);
 
+  /**
+   * @openapi
+   * /health:
+   *   get:
+   *     tags: [Diagnostics]
+   *     summary: Service and cache status.
+   *     security:
+   *       - diagnosticsKey: []
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Health'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/', async (req, res, next) => {
     try {
       res.json({
@@ -33,6 +53,26 @@ function createHealthRouter({ cache }) {
     }
   });
 
+  /**
+   * @openapi
+   * /health/cache-usage:
+   *   get:
+   *     tags: [Diagnostics]
+   *     summary: Cache usage by section.
+   *     security:
+   *       - diagnosticsKey: []
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/CacheUsage'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/cache-usage', async (req, res, next) => {
     try {
       res.json(await cache.getCacheUsage());

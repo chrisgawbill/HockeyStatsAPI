@@ -21,6 +21,30 @@ function createFavoritesRouter({ afterActionReportService }) {
   const router = express.Router();
   router.use(requireAuth, validateFavoriteLeague);
 
+  /**
+   * @openapi
+   * /api/favorites:
+   *   get:
+   *     tags: [Favorite teams]
+   *     summary: The user's favorite teams of both leagues, and any trim notices.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoriteTeamsWithNotices'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/', async (req, res, next) => {
     try {
       const [favorites, trimNotices] = await Promise.all([
@@ -34,6 +58,32 @@ function createFavoritesRouter({ afterActionReportService }) {
   });
 
   // Before the `/:triCode` routes, so `trim-notice` is not read as a team.
+  /**
+   * @openapi
+   * /api/favorites/trim-notice:
+   *   delete:
+   *     tags: [Favorite teams]
+   *     summary: Dismisses the league's trim notice.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/TrimNotices'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.delete('/trim-notice', async (req, res, next) => {
     try {
       res.send(
@@ -47,6 +97,39 @@ function createFavoritesRouter({ afterActionReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/favorites/{triCode}:
+   *   put:
+   *     tags: [Favorite teams]
+   *     summary: Adds a favorite team.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoriteTeams'
+   *       '409':
+   *         description: The league's favorite team limit is reached.
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoriteLimitError'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.put('/:triCode', async (req, res, next) => {
     try {
       res.send(
@@ -61,6 +144,39 @@ function createFavoritesRouter({ afterActionReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/favorites/{triCode}:
+   *   patch:
+   *     tags: [Favorite teams]
+   *     summary: Sets a favorite team's tier and label.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/CategoryUpdate'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoriteTeams'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.patch('/:triCode', async (req, res, next) => {
     try {
       res.send(
@@ -76,6 +192,39 @@ function createFavoritesRouter({ afterActionReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/favorites/{triCode}/push-mute:
+   *   put:
+   *     tags: [Favorite teams]
+   *     summary: Mutes or unmutes a favorite team's push notifications.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/MuteUpdate'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoriteTeams'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.put('/:triCode/push-mute', async (req, res, next) => {
     try {
       res.send(
@@ -91,6 +240,33 @@ function createFavoritesRouter({ afterActionReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/favorites/{triCode}/primary:
+   *   put:
+   *     tags: [Favorite teams]
+   *     summary: Makes a favorite team the league's primary team.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoriteTeams'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.put('/:triCode/primary', async (req, res, next) => {
     try {
       res.send(
@@ -105,6 +281,33 @@ function createFavoritesRouter({ afterActionReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/favorites/{triCode}/primary:
+   *   delete:
+   *     tags: [Favorite teams]
+   *     summary: Clears the primary team.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoriteTeams'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.delete('/:triCode/primary', async (req, res, next) => {
     try {
       res.send(
@@ -119,6 +322,31 @@ function createFavoritesRouter({ afterActionReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/favorites/{triCode}:
+   *   delete:
+   *     tags: [Favorite teams]
+   *     summary: Removes a favorite team.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoriteTeams'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.delete('/:triCode', async (req, res, next) => {
     try {
       res.send(
@@ -146,6 +374,26 @@ function createAfterActionReportsRouter({ afterActionReportService }) {
   const router = express.Router();
   router.use(requireAuth);
 
+  /**
+   * @openapi
+   * /api/after-action-reports:
+   *   get:
+   *     tags: [After Action Reports]
+   *     summary: The user's After Action Report inbox, newest first.
+   *     security:
+   *       - sessionToken: []
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/AfterActionReportInbox'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/', async (req, res, next) => {
     try {
       res.send(await afterActionReportService.listReports(req.userId));
@@ -154,6 +402,26 @@ function createAfterActionReportsRouter({ afterActionReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/after-action-reports/read-all:
+   *   post:
+   *     tags: [After Action Reports]
+   *     summary: Marks every report read.
+   *     security:
+   *       - sessionToken: []
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/AfterActionReportInbox'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.post('/read-all', async (req, res, next) => {
     try {
       res.send(await afterActionReportService.markAllRead(req.userId));
@@ -162,6 +430,31 @@ function createAfterActionReportsRouter({ afterActionReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/after-action-reports/{gameId}/read:
+   *   post:
+   *     tags: [After Action Reports]
+   *     summary: Marks one report read.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - name: gameId
+   *         in: path
+   *         required: true
+   *         schema:
+   *           type: string
+   *
+   *     responses:
+   *       '204':
+   *         description: Done.
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.post('/:gameId/read', async (req, res, next) => {
     try {
       await afterActionReportService.markRead(req.userId, req.params.gameId);

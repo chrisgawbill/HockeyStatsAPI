@@ -1,0 +1,175 @@
+# Player stat schemas. Corsi and faceoffs are the NHL stats API reports passed
+# through; they describe the fields the web app reads.
+components:
+  schemas:
+    SkaterSummary:
+      type: object
+      required:
+        - playerId
+        - name
+        - position
+        - teamTriCodes
+        - gamesPlayed
+        - goals
+        - assists
+        - points
+        - plusMinus
+        - shots
+        - shootingPct
+        - powerPlayGoals
+        - penaltyMinutes
+        - faceoffWinPct
+        - toiPerGame
+      properties:
+        playerId:
+          type: integer
+        name:
+          type: string
+        position:
+          type: string
+        teamTriCodes:
+          type: array
+          description: More than one after a trade.
+          items:
+            type: string
+        gamesPlayed:
+          type: integer
+        goals:
+          type: integer
+        assists:
+          type: integer
+        points:
+          type: integer
+        plusMinus:
+          type: integer
+        shots:
+          type: integer
+        shootingPct:
+          type: [number, 'null']
+          description: Goals per shot as a fraction; null with no shots.
+        powerPlayGoals:
+          type: integer
+        penaltyMinutes:
+          type: integer
+        faceoffWinPct:
+          type: [number, 'null']
+        toiPerGame:
+          type: [number, 'null']
+          description: Seconds.
+
+    GoalieSummary:
+      type: object
+      required:
+        - goalieId
+        - name
+        - teamTriCodes
+        - gamesPlayed
+        - wins
+        - losses
+        - otLosses
+        - savePctg
+        - goalsAgainstAverage
+        - shutouts
+        - toiPerGame
+      properties:
+        goalieId:
+          type: integer
+        name:
+          type: string
+        teamTriCodes:
+          type: array
+          items:
+            type: string
+        gamesPlayed:
+          type: integer
+        wins:
+          type: integer
+        losses:
+          type: integer
+        otLosses:
+          type: integer
+        savePctg:
+          type: [number, 'null']
+        goalsAgainstAverage:
+          type: [number, 'null']
+        shutouts:
+          type: integer
+        toiPerGame:
+          type: [number, 'null']
+          description: Seconds.
+
+    StatLeader:
+      type: object
+      required:
+        - id
+        - firstName
+        - lastName
+        - sweaterNumber
+        - headshot
+        - teamAbbrev
+        - teamName
+        - teamLogo
+        - position
+        - value
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: string
+        lastName:
+          type: string
+        sweaterNumber:
+          type: [integer, 'null']
+        headshot:
+          type: [string, 'null']
+        teamAbbrev:
+          type: string
+        teamName:
+          type: [string, 'null']
+        teamLogo:
+          type: [string, 'null']
+        position:
+          type: string
+        value:
+          type: number
+          description: The category's stat value.
+
+    SkaterCorsiResponse:
+      type: object
+      description: The NHL skater percentages report.
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [playerId, satPercentage]
+            properties:
+              playerId:
+                type: integer
+              satPercentage:
+                type: [number, 'null']
+
+    SkaterFaceoffsResponse:
+      type: object
+      description: The NHL skater faceoff percentages report.
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [playerId, offensiveZoneFaceoffs, defensiveZoneFaceoffs]
+            properties:
+              playerId:
+                type: integer
+              offensiveZoneFaceoffs:
+                type: [integer, 'null']
+              defensiveZoneFaceoffs:
+                type: [integer, 'null']
+
+    StatsVersion:
+      type: object
+      description: Changes whenever the stored stats change; null before any are stored.
+      required: [version]
+      properties:
+        version:
+          type: [string, 'null']

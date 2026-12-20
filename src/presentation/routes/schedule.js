@@ -42,6 +42,27 @@ function createScheduleRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /schedule:
+   *   get:
+   *     tags: [Schedule]
+   *     summary: The season schedule.
+   *     parameters:
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ScheduleResponse'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/', validateSeason, validateLeague, async (req, res, next) => {
     try {
       const service = pickLeagueService(
@@ -55,6 +76,27 @@ function createScheduleRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /schedule/landing/{gameID}:
+   *   get:
+   *     tags: [Schedule]
+   *     summary: An NHL game's gamecenter landing payload.
+   *     parameters:
+   *       - $ref: '#/components/parameters/gameId'
+   *       - $ref: '#/components/parameters/nhlOnlyLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/GameLanding'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/landing/:gameID', nhlOnly, async (req, res, next) => {
     try {
       res.send(await scheduleService.getGameLanding(req.params.gameID));
@@ -63,6 +105,27 @@ function createScheduleRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /schedule/playbyplay/{gameID}:
+   *   get:
+   *     tags: [Schedule]
+   *     summary: An NHL game's shots and goals.
+   *     parameters:
+   *       - $ref: '#/components/parameters/gameId'
+   *       - $ref: '#/components/parameters/nhlOnlyLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/GamePlayByPlay'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/playbyplay/:gameID', nhlOnly, async (req, res, next) => {
     if (!GAME_ID_PATTERN.test(req.params.gameID)) {
       return next(createError(404, 'Unknown game.'));
@@ -74,6 +137,29 @@ function createScheduleRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /schedule/{gameID}:
+   *   get:
+   *     tags: [Schedule]
+   *     summary: A game's boxscore.
+   *     parameters:
+   *       - $ref: '#/components/parameters/gameId'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/GameBoxscore'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/:gameID', validateLeague, async (req, res, next) => {
     try {
       const service = pickLeagueService(

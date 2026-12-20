@@ -1,0 +1,96 @@
+# Diagnostics schemas (behind the diagnostics key).
+components:
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+        - version
+        - environment
+        - currentSeason
+        - cacheStorageMode
+        - cacheWritable
+        - externalCacheConfigured
+        - externalCacheReachable
+        - anthropicKeyConfigured
+        - uptime
+        - currentTime
+      properties:
+        status:
+          type: string
+        version:
+          type: string
+        environment:
+          type: string
+        currentSeason:
+          type: string
+        cacheStorageMode:
+          type: string
+        cacheWritable:
+          type: boolean
+        externalCacheConfigured:
+          type: boolean
+        externalCacheReachable:
+          type: boolean
+        anthropicKeyConfigured:
+          type: boolean
+        uptime:
+          type: number
+          description: Seconds.
+        currentTime:
+          type: string
+
+    CacheSectionSizes:
+      type: object
+      required: [sections, largestSection, total]
+      properties:
+        sections:
+          type: object
+          description: Bytes per cache section.
+          additionalProperties:
+            type: number
+        largestSection:
+          type: [object, 'null']
+          properties:
+            type:
+              type: [string, 'null']
+            size:
+              type: number
+        total:
+          type: number
+
+    CacheUsage:
+      allOf:
+        - $ref: '#/components/schemas/CacheSectionSizes'
+        - type: object
+          required: [storageMode, primaryStore, external]
+          properties:
+            storageMode:
+              type: string
+            primaryStore:
+              type: string
+            local:
+              $ref: '#/components/schemas/CacheSectionSizes'
+            external:
+              type: object
+              required: [configured, reachable, sections, totalEntries, totalBytes, tableBytes]
+              properties:
+                configured:
+                  type: boolean
+                reachable:
+                  type: boolean
+                sections:
+                  type: object
+                  additionalProperties:
+                    type: object
+                    properties:
+                      entries:
+                        type: integer
+                      bytes:
+                        type: number
+                totalEntries:
+                  type: integer
+                totalBytes:
+                  type: number
+                tableBytes:
+                  type: number

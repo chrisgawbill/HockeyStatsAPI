@@ -39,6 +39,17 @@ To roll back 009: take a `pg_dump` before deploying it. If needed, run `node bin
 
 The service exposes standings, schedules, game details, teams, rosters, player statistics, stat leaders, diagnostics, team-history AI, and optional Google-authenticated features: board-game streak sync, favorite teams, the After Action Report inbox, favorite players, and the Weekly Player Report.
 
+### OpenAPI spec
+
+`openapi/openapi.json` is an OpenAPI 3.1 description of every route the web app calls (API-OPENAPI-01). It is generated from the `@openapi` JSDoc blocks above the route handlers and the schema files in `src/presentation/openapi/*.yaml`, and its version is `package.json`'s. After changing a documented route or response, run:
+
+```
+pnpm openapi:generate   # rewrite openapi/openapi.json
+pnpm openapi:check      # fail when the committed file is out of date
+```
+
+`pnpm test` fails when the committed file is out of date, and it checks every route test's response (and the request body of every 2xx) against the document, so a response that stops matching its schema fails the test that produced it. A test whose stubbed service answers a placeholder rather than a real shape passes `{ contract: false }` to `request`. The running API serves the document at `GET /openapi.json` with the `x-diagnostics-key` header, like `/health`.
+
 After Action Reports are computed on request, not by a background job (the hosted service sleeps when idle). For each of the user's favorite teams, the service merges the current season's club schedule (12-hour cache) with the current NHL week (10-minute cache) and reports every completed game that started no more than 12 hours before the team was favorited (so favoriting mid-game or just after the final horn still counts). Only favorites (`favorite_teams`) and read receipts (`after_action_report_reads`) are stored; run `pnpm run db:migrate` to create them.
 
 | Route | Purpose |

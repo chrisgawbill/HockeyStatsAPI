@@ -159,7 +159,13 @@ test('schedule routes use season, landing, and boxscore cache keys', async () =>
     '/schedule',
     '/schedule/2023020001',
     [CACHE_TYPES.SCHEDULE, 'boxscore_2023020001'],
-    { id: 2023020001, homeTeam: { score: 4 } },
+    {
+      id: 2023020001,
+      gameState: 'OFF',
+      startTimeUTC: '2023-10-11T00:00:00Z',
+      homeTeam: { id: 21, abbrev: 'COL', score: 4 },
+      awayTeam: { id: 25, abbrev: 'DAL', score: 2 },
+    },
   );
   assert.equal(boxscore.homeTeam.score, 4);
 
@@ -262,7 +268,7 @@ function storedReportsRouter(createRouter, storedReports) {
 
 test('league-wide player routes serve the stored league reports', async () => {
   const skaterRow = { playerId: 29, skaterFullName: 'Nathan MacKinnon', goals: 51 };
-  const corsi = { data: [{ playerId: 29, satPct: 55.1 }] };
+  const corsi = { data: [{ playerId: 29, satPercentage: 0.551 }] };
   const faceoffs = {
     data: [
       { playerId: 29, offensiveZoneFaceoffs: 210, defensiveZoneFaceoffs: 180 },
@@ -367,11 +373,13 @@ test('team summary routes serve the stored team and league reports', async () =>
   const app = makeTestApp(
     '/team',
     storedReportsRouter(createTeamRouter, {
-      '20232024:21:team_summary': { data: [{ teamId: 21, wins: 50 }] },
+      '20232024:21:team_summary': {
+        data: [{ teamId: 21, teamFullName: 'Colorado Avalanche', wins: 50 }],
+      },
       '20232024:0:team_summary': {
         data: [
-          { teamId: 21, wins: 50 },
-          { teamId: 25, wins: 45 },
+          { teamId: 21, teamFullName: 'Colorado Avalanche', wins: 50 },
+          { teamId: 25, teamFullName: 'Dallas Stars', wins: 45 },
         ],
       },
     }),

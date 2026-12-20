@@ -30,6 +30,8 @@ const {
 const { createRivalriesRouter } = require('#presentation/routes/rivalries.js');
 const { createRinkQuestRouter } = require('#presentation/routes/rinkQuest.js');
 const { nhlOnly } = require('#presentation/middleware/validateLeague.js');
+const { authCheck } = require('#presentation/middleware/auth.js');
+const openapiSpec = require('../../openapi/openapi.json');
 
 /**
  * CORS settings. 'Authorization' is allowed for the bearer-token Google-account
@@ -65,6 +67,27 @@ function createApp(container) {
   app.use(express.static(path.join(__dirname, '../../public')));
   app.use(helmet());
 
+  /**
+   * @openapi
+   * /openapi.json:
+   *   get:
+   *     tags: [Diagnostics]
+   *     summary: This OpenAPI document.
+   *     security:
+   *       - diagnosticsKey: []
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
+  app.get('/openapi.json', authCheck, (req, res) => res.json(openapiSpec));
   app.use('/health', createHealthRouter(container));
   app.use('/standings', createStandingsRouter(container));
   app.use('/player', createPlayerRouter(container));

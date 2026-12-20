@@ -1,0 +1,137 @@
+# Shared OpenAPI components: security, parameters, the error shape and the
+# error responses. Read by swagger-jsdoc with the route files' @openapi blocks.
+components:
+  securitySchemes:
+    sessionToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The app session token from POST /api/auth/google or /api/auth/discord.
+    diagnosticsKey:
+      type: apiKey
+      in: header
+      name: x-diagnostics-key
+      description: The DIAGNOSTICS_PASSPHRASE shared secret.
+
+  parameters:
+    season:
+      name: season
+      in: query
+      description: Season id such as 20262027; the current season when left out.
+      schema:
+        type: string
+        pattern: '^\d{8}$'
+    league:
+      name: league
+      in: query
+      description: League of the request; nhl when left out.
+      schema:
+        type: string
+        enum: [nhl, ahl, pwhl]
+        default: nhl
+    nhlOnlyLeague:
+      name: league
+      in: query
+      description: Only nhl is served; ahl and pwhl answer 404.
+      schema:
+        type: string
+        enum: [nhl, ahl, pwhl]
+        default: nhl
+    favoriteLeague:
+      name: league
+      in: query
+      description: League of the favorite; nhl when left out.
+      schema:
+        type: string
+        enum: [nhl, ahl]
+        default: nhl
+    teamIdFilter:
+      name: teamId
+      in: query
+      description: Only this team's players (an NHL team id, or a HockeyTech team id with league=ahl|pwhl).
+      schema:
+        type: string
+    triCode:
+      name: triCode
+      in: path
+      required: true
+      description: Team tri-code, such as TOR.
+      schema:
+        type: string
+    gameId:
+      name: gameID
+      in: path
+      required: true
+      description: Game id; NHL ids are ten digits.
+      schema:
+        type: string
+    playerId:
+      name: playerId
+      in: path
+      required: true
+      description: Player id.
+      schema:
+        type: string
+    weekStart:
+      name: weekStart
+      in: path
+      required: true
+      description: Monday the report's week starts, YYYY-MM-DD.
+      schema:
+        type: string
+
+  schemas:
+    Error:
+      type: object
+      description: >
+        Every failed request answers this shape. Some errors add fields, such
+        as the favorite team limit's league and limit.
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    FavoriteLimitError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          required: [league, limit]
+          properties:
+            league:
+              type: string
+            limit:
+              type: integer
+            message:
+              type: string
+
+  responses:
+    BadRequest:
+      description: A query, path or body value is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: The session token or diagnostics key is missing or wrong.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not found, or not available for the requested league.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServiceUnavailable:
+      description: A source or a required setting is not available.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error:
+      description: Any other failure.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

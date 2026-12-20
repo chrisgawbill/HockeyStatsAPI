@@ -1,0 +1,317 @@
+# Team schemas. The team summary is the NHL stats API report passed through
+# (or the same rows built from HockeyTech); it describes the fields the web
+# app reads.
+components:
+  schemas:
+    TeamSummaryRow:
+      type: object
+      required: [teamFullName]
+      properties:
+        teamId:
+          type: integer
+        teamFullName:
+          type: string
+        seasonId:
+          type: integer
+        gamesPlayed:
+          type: integer
+        wins:
+          type: integer
+        regulationWins:
+          type: integer
+        otWins:
+          type: integer
+        losses:
+          type: integer
+        otLosses:
+          type: [integer, 'null']
+        points:
+          type: integer
+        faceoffWinPct:
+          type: [number, 'null']
+        goalsAgainst:
+          type: integer
+        goalsAgainstPerGame:
+          type: [number, 'null']
+        goalsFor:
+          type: integer
+        goalsForPerGame:
+          type: [number, 'null']
+        penaltyKillPct:
+          type: [number, 'null']
+        powerPlayPct:
+          type: [number, 'null']
+        shotsAgainstPerGame:
+          type: [number, 'null']
+        shotsForPerGame:
+          type: [number, 'null']
+
+    TeamSummaryResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamSummaryRow'
+
+    RosterPlayer:
+      type: object
+      required: [id, name, number, position, headshot]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        number:
+          type: integer
+          description: Sweater number; 0 when missing.
+        position:
+          type: string
+          description: C, L, R, D or G.
+        headshot:
+          type: string
+          description: Empty when missing.
+        birthDate:
+          type: [string, 'null']
+          description: YYYY-MM-DD; null when missing.
+
+    RosterResponse:
+      type: object
+      required: [players]
+      properties:
+        players:
+          type: array
+          items:
+            $ref: '#/components/schemas/RosterPlayer'
+
+    TeamLinesGame:
+      type: object
+      required: [gameId, gameDate, opponent, homeAway]
+      properties:
+        gameId:
+          type: integer
+        gameDate:
+          type: string
+        opponent:
+          type: string
+        homeAway:
+          type: string
+          enum: [home, away]
+
+    TeamLineUnit:
+      type: object
+      required: [players, togetherSeconds]
+      properties:
+        players:
+          type: array
+          items:
+            type: object
+            required: [id, slot]
+            properties:
+              id:
+                type: integer
+              slot:
+                type: string
+                enum: [LW, C, RW, LD, RD]
+        togetherSeconds:
+          type: number
+
+    TeamLines:
+      type: object
+      description: Lines from the team's latest completed game's shift chart; source none when there is no game.
+      required: [source, game, forwardLines, defensePairs, goalies]
+      properties:
+        source:
+          type: string
+          enum: [shifts, none]
+        game:
+          oneOf:
+            - $ref: '#/components/schemas/TeamLinesGame'
+            - type: 'null'
+        forwardLines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamLineUnit'
+        defensePairs:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamLineUnit'
+        goalies:
+          type: object
+          required: [starterId]
+          properties:
+            starterId:
+              type: [integer, 'null']
+
+    TeamInjury:
+      type: object
+      required: [playerId, name, position, status, detail, expectedReturn, lastUpdated, source]
+      properties:
+        playerId:
+          type: [integer, 'null']
+          description: Null when the source's player could not be matched.
+        name:
+          type: [string, 'null']
+        position:
+          type: [string, 'null']
+        status:
+          type: [string, 'null']
+          description: day-to-day, out, injured-reserve, or the source's own wording.
+        detail:
+          type: [string, 'null']
+        expectedReturn:
+          type: [string, 'null']
+          description: YYYY-MM-DD, or null with no timeline.
+        lastUpdated:
+          type: [string, 'null']
+        source:
+          type: string
+          enum: [espn, manual]
+
+    TeamInjuries:
+      type: object
+      required: [updatedAt, source, players]
+      properties:
+        updatedAt:
+          type: string
+        source:
+          type: string
+          enum: [espn, manual]
+          description: manual when ESPN was down and only manual entries were served.
+        players:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamInjury'
+
+    YoungCoreRecent:
+      type: object
+      required: [players]
+      properties:
+        players:
+          type: array
+          items:
+            type: object
+            required: [playerId, last10]
+            properties:
+              playerId:
+                type: integer
+              last10:
+                description: Totals over the last 10 regular-season games; null when the game log could not be read.
+                oneOf:
+                  - type: object
+                    required: [gamesPlayed, goals, assists, points]
+                    properties:
+                      gamesPlayed:
+                        type: integer
+                      goals:
+                        type: integer
+                      assists:
+                        type: integer
+                      points:
+                        type: integer
+                  - type: object
+                    required: [gamesPlayed, saves, shotsAgainst]
+                    properties:
+                      gamesPlayed:
+                        type: integer
+                      saves:
+                        type: integer
+                      shotsAgainst:
+                        type: integer
+                  - type: 'null'
+
+    ProspectSeason:
+      type: object
+      required: [league, gamesPlayed, goals, assists, points]
+      properties:
+        season:
+          type: string
+        league:
+          type: string
+        conference:
+          type: [string, 'null']
+        gamesPlayed:
+          type: integer
+        goals:
+          type: integer
+        assists:
+          type: integer
+        points:
+          type: [integer, 'null']
+        savePct:
+          type: [number, 'null']
+          description: A goalie's save percentage as a fraction; null for skaters.
+
+    TeamProspect:
+      type: object
+      required:
+        - playerId
+        - name
+        - position
+        - birthDate
+        - headshot
+        - currentTeam
+        - currentLeague
+        - draftYear
+        - draftRound
+        - draftOverall
+        - draftDate
+      properties:
+        rank:
+          type: integer
+          description: 1 is the team's best prospect by the blended score.
+        playerId:
+          type: integer
+        name:
+          type: [string, 'null']
+        position:
+          type: [string, 'null']
+        birthDate:
+          type: [string, 'null']
+        headshot:
+          type: [string, 'null']
+        currentTeam:
+          type: [string, 'null']
+        currentLeague:
+          type: [string, 'null']
+        draftYear:
+          type: [integer, 'null']
+        draftRound:
+          type: [integer, 'null']
+        draftOverall:
+          type: [integer, 'null']
+        draftDate:
+          type: [string, 'null']
+        currentSeason:
+          oneOf:
+            - $ref: '#/components/schemas/ProspectSeason'
+            - type: 'null'
+        age:
+          type: [integer, 'null']
+        score:
+          type: number
+        rankBasis:
+          type: string
+          enum: [draftPosition, performance]
+        alwaysListed:
+          type: boolean
+          description: Last year's first-round picks, always on the card.
+        nhlEquivalentPoints:
+          type: [number, 'null']
+
+    TeamProspects:
+      type: object
+      required: [updatedAt, prospects]
+      properties:
+        updatedAt:
+          type: [string, 'null']
+          description: Null when the API has no copy yet.
+        prospects:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamProspect'
+        youngPlayers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamProspect'

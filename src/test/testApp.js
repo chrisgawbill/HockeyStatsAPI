@@ -1,5 +1,6 @@
 const express = require('express');
 const http = require('http');
+const { assertMatchesSpec } = require('./openapiContract.js');
 
 function makeTestApp(path, router) {
   const app = express();
@@ -11,7 +12,22 @@ function makeTestApp(path, router) {
   return app;
 }
 
-/** Serves `app` on an ephemeral local port for one call and returns its JSON reply. */
+/** Parses a JSON request body string; anything else is returned as is. */
+function parseRequestBody(body) {
+  if (typeof body !== 'string') return body;
+  try {
+    return JSON.parse(body);
+  } catch {
+    return body;
+  }
+}
+
+/**
+ * Serves `app` on an ephemeral local port for one call and returns its JSON
+ * reply. The reply is checked against openapi/openapi.json (see
+ * openapiContract.js) unless `options.contract` is false, for tests whose
+ * stubbed services return placeholder values instead of real shapes.
+ */
 async function request(app, path, options = {}) {
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -24,9 +40,19 @@ async function request(app, path, options = {}) {
       body: options.body || undefined,
     });
     const text = await response.text();
+    const body = text ? JSON.parse(text) : null;
+    if (options.contract !== false) {
+      assertMatchesSpec({
+        method: options.method || 'GET',
+        path,
+        requestBody: parseRequestBody(options.body),
+        status: response.status,
+        body,
+      });
+    }
     return {
       status: response.status,
-      body: text ? JSON.parse(text) : null,
+      body,
       headers: Object.fromEntries(response.headers),
     };
   } finally {

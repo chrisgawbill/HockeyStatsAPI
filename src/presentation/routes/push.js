@@ -26,6 +26,22 @@ function createPushRouter({
 }) {
   const router = express.Router();
 
+  /**
+   * @openapi
+   * /api/push/config:
+   *   get:
+   *     tags: [Push]
+   *     summary: Whether Web Push is configured, and its public key.
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/PushConfig'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/config', (req, res, next) => {
     try {
       res.send(pushNotificationService.getConfig());
@@ -34,6 +50,32 @@ function createPushRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /api/push/subscriptions:
+   *   post:
+   *     tags: [Push]
+   *     summary: Saves the browser's push subscription for the user.
+   *     security:
+   *       - sessionToken: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/PushSubscription'
+   *     responses:
+   *       '204':
+   *         description: Done.
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '503':
+   *         $ref: '#/components/responses/ServiceUnavailable'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.post('/subscriptions', requireAuth, async (req, res, next) => {
     try {
       await pushNotificationService.subscribe(req.userId, req.body);
@@ -43,6 +85,30 @@ function createPushRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /api/push/subscriptions:
+   *   delete:
+   *     tags: [Push]
+   *     summary: Removes a push subscription.
+   *     security:
+   *       - sessionToken: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/PushUnsubscribe'
+   *     responses:
+   *       '204':
+   *         description: Done.
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.delete('/subscriptions', requireAuth, async (req, res, next) => {
     try {
       await pushNotificationService.unsubscribe(req.userId, req.body);
@@ -72,6 +138,26 @@ function createPushRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /api/push/notifications:
+   *   get:
+   *     tags: [Push]
+   *     summary: The account-wide push switch.
+   *     security:
+   *       - sessionToken: []
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/EnabledSetting'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/notifications', requireAuth, async (req, res, next) => {
     try {
       res.send(await pushNotificationService.getPushEnabled(req.userId));
@@ -80,6 +166,34 @@ function createPushRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /api/push/notifications:
+   *   put:
+   *     tags: [Push]
+   *     summary: Turns account-wide push on or off.
+   *     security:
+   *       - sessionToken: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/EnabledSetting'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/EnabledSetting'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.put('/notifications', requireAuth, async (req, res, next) => {
     try {
       res.send(
@@ -93,6 +207,26 @@ function createPushRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /api/push/weekly-report:
+   *   get:
+   *     tags: [Push]
+   *     summary: Whether the Weekly Player Report is pushed.
+   *     security:
+   *       - sessionToken: []
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/EnabledSetting'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/weekly-report', requireAuth, async (req, res, next) => {
     try {
       res.send(await pushNotificationService.getWeeklyReportPush(req.userId));
@@ -101,6 +235,34 @@ function createPushRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /api/push/weekly-report:
+   *   put:
+   *     tags: [Push]
+   *     summary: Turns the Weekly Player Report push on or off.
+   *     security:
+   *       - sessionToken: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/EnabledSetting'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/EnabledSetting'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.put('/weekly-report', requireAuth, async (req, res, next) => {
     try {
       res.send(

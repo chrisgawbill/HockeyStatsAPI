@@ -15,6 +15,36 @@ const createError = require('http-errors');
 function createAuthRouter({ authService }) {
   const router = express.Router();
 
+  /**
+   * @openapi
+   * /api/auth/google:
+   *   post:
+   *     tags: [Auth]
+   *     summary: Signs in with a Google Identity Services credential.
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [credential]
+   *             properties:
+   *               credential:
+   *                 type: string
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/SignIn'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.post('/google', async (req, res, next) => {
     try {
       const { credential } = req.body || {};
@@ -25,6 +55,40 @@ function createAuthRouter({ authService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/auth/discord:
+   *   post:
+   *     tags: [Auth]
+   *     summary: Signs in with a Discord authorization code (PKCE).
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [code, codeVerifier, redirectUri]
+   *             properties:
+   *               code:
+   *                 type: string
+   *               codeVerifier:
+   *                 type: string
+   *               redirectUri:
+   *                 type: string
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/SignIn'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.post('/discord', async (req, res, next) => {
     try {
       const { code, codeVerifier, redirectUri } = req.body || {};
@@ -39,6 +103,26 @@ function createAuthRouter({ authService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/auth/me:
+   *   get:
+   *     tags: [Auth]
+   *     summary: The signed-in user's email.
+   *     security:
+   *       - sessionToken: []
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/SessionUser'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/me', async (req, res, next) => {
     try {
       const authorizationHeader = req.get('authorization') || '';
