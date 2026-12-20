@@ -1,0 +1,591 @@
+# Schedule, game, standings and playoff-odds schemas. The boxscore and landing
+# schemas describe the fields the web app reads of the NHL gamecenter payloads
+# the API passes through; other fields are allowed.
+components:
+  schemas:
+    ScheduleBroadcast:
+      type: object
+      required: [id, network, market, countryCode]
+      properties:
+        id:
+          type: [integer, string, 'null']
+        network:
+          type: string
+        market:
+          type: string
+          description: N (national), H (home) or A (away).
+        countryCode:
+          type: string
+
+    ScheduleGame:
+      type: object
+      required:
+        - gameId
+        - date
+        - gameTime
+        - dayOfWeek
+        - venue
+        - homeTeam
+        - homeLogo
+        - homeScore
+        - awayTeam
+        - awayLogo
+        - awayScore
+        - broadcasts
+        - ticketLink
+        - gameCenter
+        - isPlayoff
+        - isPreseason
+        - playoffRound
+        - periodType
+        - seriesWins
+        - topSeedTeamAbbrev
+        - bottomSeedTeamAbbrev
+        - gameState
+      properties:
+        gameId:
+          type: integer
+        date:
+          type: string
+          description: YYYY-MM-DD.
+        gameTime:
+          type: string
+          description: Start time, ISO 8601 UTC.
+        dayOfWeek:
+          type: string
+          description: Mon, Tue, ...
+        venue:
+          type: string
+        homeTeam:
+          type: string
+          description: Tri-code.
+        homeLogo:
+          type: [string, 'null']
+        homeScore:
+          type: [integer, 'null']
+        awayTeam:
+          type: string
+        awayLogo:
+          type: [string, 'null']
+        awayScore:
+          type: [integer, 'null']
+        broadcasts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleBroadcast'
+        ticketLink:
+          type: [string, 'null']
+          description: Only for future games; otherwise empty.
+        gameCenter:
+          type: [string, 'null']
+        isPlayoff:
+          type: boolean
+        isPreseason:
+          type: boolean
+        playoffRound:
+          type: [integer, 'null']
+        periodType:
+          type: [string, 'null']
+          description: REG, OT or SO.
+        seriesWins:
+          type: [string, 'null']
+          description: Top seed wins, then bottom seed wins, such as 3-2.
+        topSeedTeamAbbrev:
+          type: [string, 'null']
+        bottomSeedTeamAbbrev:
+          type: [string, 'null']
+        gameState:
+          type: string
+          description: FUT, PRE, LIVE, CRIT, FINAL or OFF.
+
+    ScheduleResponse:
+      type: object
+      required: [games]
+      properties:
+        games:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleGame'
+
+    LocalizedName:
+      type: object
+      required: [default]
+      properties:
+        default:
+          type: string
+
+    PeriodDescriptor:
+      type: object
+      required: [number, periodType]
+      properties:
+        number:
+          type: integer
+        periodType:
+          type: string
+
+    BoxscoreSkater:
+      type: object
+      description: Fields typed with null are ones the AHL and PWHL feeds lack.
+      required:
+        - playerId
+        - sweaterNumber
+        - name
+        - position
+        - goals
+        - assists
+        - points
+        - plusMinus
+        - pim
+        - hits
+        - sog
+        - blockedShots
+      properties:
+        playerId:
+          type: integer
+        sweaterNumber:
+          type: integer
+        name:
+          $ref: '#/components/schemas/LocalizedName'
+        position:
+          type: string
+          description: C, L, R or D.
+        goals:
+          type: integer
+        assists:
+          type: integer
+        points:
+          type: integer
+        plusMinus:
+          type: integer
+        pim:
+          type: integer
+        hits:
+          type: integer
+        powerPlayGoals:
+          type: [integer, 'null']
+        sog:
+          type: integer
+        faceoffWinningPctg:
+          type: [number, 'null']
+        toi:
+          type: [string, 'null']
+          description: MM:SS.
+        blockedShots:
+          type: integer
+        shifts:
+          type: [integer, 'null']
+        giveaways:
+          type: [integer, 'null']
+        takeaways:
+          type: [integer, 'null']
+
+    BoxscoreGoalie:
+      type: object
+      required: [playerId, sweaterNumber, name, position, goalsAgainst, starter, shotsAgainst, saves]
+      properties:
+        playerId:
+          type: integer
+        sweaterNumber:
+          type: integer
+        name:
+          $ref: '#/components/schemas/LocalizedName'
+        position:
+          type: string
+        saveShotsAgainst:
+          type: string
+          description: Saves/shots, such as 31/34.
+        savePctg:
+          type: [number, 'null']
+        goalsAgainst:
+          type: integer
+        toi:
+          type: [string, 'null']
+        starter:
+          type: boolean
+        decision:
+          type: [string, 'null']
+          description: W, L or O.
+        shotsAgainst:
+          type: integer
+        saves:
+          type: integer
+        evenStrengthShotsAgainst:
+          type: [string, 'null']
+        powerPlayShotsAgainst:
+          type: [string, 'null']
+        shorthandedShotsAgainst:
+          type: [string, 'null']
+
+    BoxscoreTeamStats:
+      type: object
+      required: [forwards, defense, goalies]
+      properties:
+        forwards:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoxscoreSkater'
+        defense:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoxscoreSkater'
+        goalies:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoxscoreGoalie'
+
+    BoxscoreTeam:
+      type: object
+      required: [id, abbrev]
+      properties:
+        id:
+          type: integer
+        abbrev:
+          type: string
+        commonName:
+          $ref: '#/components/schemas/LocalizedName'
+        score:
+          type: integer
+          description: Missing before the game starts.
+        sog:
+          type: integer
+        logo:
+          type: string
+        darkLogo:
+          type: [string, 'null']
+          description: Null in the AHL and PWHL, which have one logo.
+
+    GameBoxscore:
+      type: object
+      description: >
+        The NHL gamecenter boxscore passed through (with the live poll's score
+        overlay), or the same fields built from the AHL or PWHL game summary.
+      required: [id, gameState, startTimeUTC, homeTeam, awayTeam]
+      properties:
+        id:
+          type: integer
+        gameState:
+          type: string
+        gameDate:
+          type: string
+        startTimeUTC:
+          type: string
+        venue:
+          $ref: '#/components/schemas/LocalizedName'
+        homeTeam:
+          $ref: '#/components/schemas/BoxscoreTeam'
+        awayTeam:
+          $ref: '#/components/schemas/BoxscoreTeam'
+        periodDescriptor:
+          $ref: '#/components/schemas/PeriodDescriptor'
+        clock:
+          type: [object, 'null']
+          properties:
+            timeRemaining:
+              type: string
+            running:
+              type: boolean
+            inIntermission:
+              type: boolean
+        gameOutcome:
+          type: object
+          required: [lastPeriodType]
+          properties:
+            lastPeriodType:
+              type: string
+        playerByGameStats:
+          type: object
+          required: [homeTeam, awayTeam]
+          properties:
+            homeTeam:
+              $ref: '#/components/schemas/BoxscoreTeamStats'
+            awayTeam:
+              $ref: '#/components/schemas/BoxscoreTeamStats'
+
+    LandingGoal:
+      type: object
+      required: [playerId, name, timeInPeriod, homeScore, awayScore]
+      properties:
+        playerId:
+          type: integer
+        strength:
+          type: string
+          description: ev, pp or sh.
+        name:
+          $ref: '#/components/schemas/LocalizedName'
+        teamAbbrev:
+          $ref: '#/components/schemas/LocalizedName'
+        headshot:
+          type: string
+        timeInPeriod:
+          type: string
+        goalModifier:
+          type: string
+        awayScore:
+          type: integer
+        homeScore:
+          type: integer
+        isHome:
+          type: boolean
+        assists:
+          type: array
+          items:
+            type: object
+            required: [playerId, name]
+            properties:
+              playerId:
+                type: integer
+              name:
+                $ref: '#/components/schemas/LocalizedName'
+              sweaterNumber:
+                type: integer
+              assistsToDate:
+                type: integer
+
+    LandingThreeStar:
+      type: object
+      required: [star, playerId]
+      properties:
+        star:
+          type: integer
+        playerId:
+          type: integer
+        teamAbbrev:
+          type: string
+        headshot:
+          type: string
+        name:
+          $ref: '#/components/schemas/LocalizedName'
+        sweaterNo:
+          type: integer
+        position:
+          type: string
+        goals:
+          type: integer
+        assists:
+          type: integer
+        points:
+          type: integer
+        goalsAgainstAverage:
+          type: number
+        savePctg:
+          type: number
+
+    GameLanding:
+      type: object
+      description: The NHL gamecenter landing payload, passed through.
+      required: [id, gameState]
+      properties:
+        id:
+          type: integer
+        gameState:
+          type: string
+        summary:
+          type: object
+          description: Missing before the game starts.
+          properties:
+            scoring:
+              type: array
+              items:
+                type: object
+                required: [periodDescriptor, goals]
+                properties:
+                  periodDescriptor:
+                    $ref: '#/components/schemas/PeriodDescriptor'
+                  goals:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LandingGoal'
+            threeStars:
+              type: array
+              items:
+                $ref: '#/components/schemas/LandingThreeStar'
+            penalties:
+              type: array
+
+    PlayByPlayTeam:
+      type: object
+      required: [id, triCode]
+      properties:
+        id:
+          type: [integer, 'null']
+        triCode:
+          type: [string, 'null']
+
+    ShotEvent:
+      type: object
+      description: >
+        Coordinates are normalized so the home team shoots toward +x; events
+        without a location keep x and y null.
+      required:
+        - eventId
+        - period
+        - periodType
+        - timeInPeriod
+        - elapsedSeconds
+        - type
+        - teamTriCode
+        - shooterId
+        - shooterName
+        - goalieId
+        - x
+        - y
+        - shotType
+        - strength
+      properties:
+        eventId:
+          type: integer
+        period:
+          type: integer
+        periodType:
+          type: [string, 'null']
+          enum: [REG, OT, null]
+        timeInPeriod:
+          type: [string, 'null']
+        elapsedSeconds:
+          type: [integer, 'null']
+        type:
+          type: string
+          enum: [goal, shot, miss, block]
+        teamTriCode:
+          type: [string, 'null']
+        shooterId:
+          type: [integer, 'null']
+        shooterName:
+          type: [string, 'null']
+        goalieId:
+          type: [integer, 'null']
+        x:
+          type: [number, 'null']
+        y:
+          type: [number, 'null']
+        shotType:
+          type: [string, 'null']
+        strength:
+          type: [string, 'null']
+          enum: [ev, pp, sh, null]
+
+    GamePlayByPlay:
+      type: object
+      required: [gameId, gameState, homeTeam, awayTeam, events]
+      properties:
+        gameId:
+          type: [integer, 'null']
+        gameState:
+          type: [string, 'null']
+        homeTeam:
+          $ref: '#/components/schemas/PlayByPlayTeam'
+        awayTeam:
+          $ref: '#/components/schemas/PlayByPlayTeam'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShotEvent'
+
+    StandingsTeam:
+      type: object
+      required:
+        - teamId
+        - teamLogo
+        - name
+        - conferenceName
+        - divisionName
+        - wins
+        - losses
+        - otLosses
+        - points
+        - pointPctg
+        - leagueSequence
+        - conferenceSequence
+        - divisionSequence
+        - wildcardSequence
+        - clinchingIndicator
+        - leagueL10Sequence
+      properties:
+        teamId:
+          type: [string, integer]
+          description: Tri-code, or a numeric id when the source has none.
+        teamLogo:
+          type: [string, 'null']
+        name:
+          type: string
+        conferenceName:
+          type: string
+        divisionName:
+          type: string
+        wins:
+          type: integer
+        losses:
+          type: integer
+        otLosses:
+          type: integer
+        points:
+          type: integer
+        pointPctg:
+          type: [number, 'null']
+          description: A fraction; null before a team's first game.
+        leagueSequence:
+          type: integer
+        conferenceSequence:
+          type: integer
+        divisionSequence:
+          type: integer
+        wildcardSequence:
+          type: [integer, 'null']
+        clinchingIndicator:
+          type: string
+        leagueL10Sequence:
+          type: [integer, 'null']
+
+    StandingsResponse:
+      type: object
+      required: [standings]
+      properties:
+        standings:
+          type: array
+          items:
+            $ref: '#/components/schemas/StandingsTeam'
+
+    TeamPlayoffOdds:
+      type: object
+      description: One team's simulated odds; percentages are 0-100.
+      required: [triCode, playoffOdds]
+      properties:
+        triCode:
+          type: string
+        playoffOdds:
+          type: number
+        seedOdds:
+          type: object
+          description: Odds of each seed (1-8) the team reached in any run.
+          additionalProperties:
+            type: number
+        projectedSeed:
+          type: [integer, 'null']
+        firstRoundOpponents:
+          type: array
+          items:
+            type: object
+            required: [triCode, pct]
+            properties:
+              triCode:
+                type: string
+              pct:
+                type: number
+        cupOdds:
+          type: number
+
+    PlayoffOdds:
+      type: object
+      description: The latest nightly simulation; simulatedAt is null before the first run.
+      required: [simulatedAt, teams]
+      properties:
+        simulatedAt:
+          type: [string, 'null']
+        basedOnGamesThrough:
+          type: string
+        runs:
+          type: integer
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamPlayoffOdds'

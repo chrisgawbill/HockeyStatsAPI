@@ -1,0 +1,424 @@
+# Signed-in schemas: sign-in, board game streak, favorites, After Action
+# Reports, Web Push settings and Weekly Player Reports.
+components:
+  schemas:
+    SignIn:
+      type: object
+      required: [token, email]
+      properties:
+        token:
+          type: string
+          description: The app session token, sent back as Authorization Bearer.
+        email:
+          type: [string, 'null']
+
+    SessionUser:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: [string, 'null']
+
+    StreakData:
+      type: object
+      required: [wins, lastWinDate]
+      properties:
+        wins:
+          type: object
+          description: Days won, keyed by YYYY-MM-DD.
+          additionalProperties:
+            type: boolean
+        lastWinDate:
+          type: [string, 'null']
+
+    FavoriteTier:
+      type: string
+      enum: [diehard, fan, curious]
+
+    CategoryUpdate:
+      type: object
+      description: At least one of tier and label; a null or empty label clears it.
+      minProperties: 1
+      properties:
+        tier:
+          $ref: '#/components/schemas/FavoriteTier'
+        label:
+          type: [string, 'null']
+          description: Up to 24 characters.
+
+    MuteUpdate:
+      type: object
+      required: [muted]
+      properties:
+        muted:
+          type: boolean
+
+    EnabledSetting:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+
+    FavoriteTeam:
+      type: object
+      required: [league, triCode, since, pushMuted, tier, label, isPrimary]
+      properties:
+        league:
+          type: string
+          enum: [nhl, ahl]
+        triCode:
+          type: string
+        since:
+          type: string
+        pushMuted:
+          type: boolean
+        tier:
+          $ref: '#/components/schemas/FavoriteTier'
+        label:
+          type: [string, 'null']
+        isPrimary:
+          type: boolean
+          description: The league's primary team; at most one per league.
+
+    TrimNotice:
+      type: object
+      required: [league, kept, removed, trimmedAt]
+      properties:
+        league:
+          type: string
+        kept:
+          type: array
+          items:
+            type: string
+        removed:
+          type: array
+          items:
+            type: string
+        trimmedAt:
+          type: string
+
+    FavoriteTeams:
+      type: object
+      required: [favorites]
+      properties:
+        favorites:
+          type: array
+          items:
+            $ref: '#/components/schemas/FavoriteTeam'
+
+    FavoriteTeamsWithNotices:
+      type: object
+      required: [favorites, trimNotices]
+      properties:
+        favorites:
+          type: array
+          items:
+            $ref: '#/components/schemas/FavoriteTeam'
+        trimNotices:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrimNotice'
+
+    TrimNotices:
+      type: object
+      required: [trimNotices]
+      properties:
+        trimNotices:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrimNotice'
+
+    FavoritePlayer:
+      type: object
+      required: [league, playerId, name, teamTriCode, position, headshot, since, tier, label, pushMuted]
+      properties:
+        league:
+          type: string
+          enum: [nhl, ahl]
+        playerId:
+          type: integer
+        name:
+          type: string
+        teamTriCode:
+          type: [string, 'null']
+        position:
+          type: [string, 'null']
+        headshot:
+          type: [string, 'null']
+        since:
+          type: string
+        tier:
+          $ref: '#/components/schemas/FavoriteTier'
+        label:
+          type: [string, 'null']
+        pushMuted:
+          type: boolean
+
+    FavoritePlayers:
+      type: object
+      required: [favorites]
+      properties:
+        favorites:
+          type: array
+          items:
+            $ref: '#/components/schemas/FavoritePlayer'
+
+    AfterActionReport:
+      type: object
+      required:
+        - gameId
+        - date
+        - gameTime
+        - homeTeam
+        - homeLogo
+        - homeScore
+        - awayTeam
+        - awayLogo
+        - awayScore
+        - periodType
+        - isPlayoff
+        - favoriteTeams
+        - read
+      properties:
+        gameId:
+          type: integer
+        date:
+          type: string
+        gameTime:
+          type: string
+        homeTeam:
+          type: string
+        homeLogo:
+          type: [string, 'null']
+        homeScore:
+          type: [integer, 'null']
+        awayTeam:
+          type: string
+        awayLogo:
+          type: [string, 'null']
+        awayScore:
+          type: [integer, 'null']
+        periodType:
+          type: [string, 'null']
+        isPlayoff:
+          type: boolean
+        favoriteTeams:
+          type: array
+          description: The user's favorite teams that played; both when two favorites met.
+          items:
+            type: string
+        read:
+          type: boolean
+
+    AfterActionReportInbox:
+      type: object
+      required: [reports, unreadCount]
+      properties:
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/AfterActionReport'
+        unreadCount:
+          type: integer
+
+    PushConfig:
+      type: object
+      required: [enabled, publicKey]
+      properties:
+        enabled:
+          type: boolean
+        publicKey:
+          type: [string, 'null']
+          description: The VAPID public key; null when push is not configured.
+
+    PushSubscription:
+      type: object
+      description: A browser PushSubscription as JSON.
+      required: [endpoint, keys]
+      properties:
+        endpoint:
+          type: string
+          description: An https URL.
+        expirationTime:
+          type: [number, 'null']
+        keys:
+          type: object
+          required: [p256dh, auth]
+          properties:
+            p256dh:
+              type: string
+            auth:
+              type: string
+
+    PushUnsubscribe:
+      type: object
+      required: [endpoint]
+      properties:
+        endpoint:
+          type: string
+
+    WeeklyReportPlayerStats:
+      type: object
+      description: Skater stats, or goalie stats when the player's type is goalie.
+      required: [gp]
+      properties:
+        gp:
+          type: integer
+        goals:
+          type: integer
+        assists:
+          type: integer
+        points:
+          type: integer
+        plusMinus:
+          type: integer
+        shots:
+          type: integer
+        toiPerGame:
+          type: [string, 'null']
+        bestGame:
+          type: [object, 'null']
+          required: [gameId, text]
+          properties:
+            gameId:
+              type: integer
+            text:
+              type: string
+        wins:
+          type: integer
+        losses:
+          type: integer
+        otLosses:
+          type: integer
+        record:
+          type: string
+        savePct:
+          type: [number, 'null']
+        gaa:
+          type: [number, 'null']
+        shutouts:
+          type: integer
+
+    WeeklyReportPlayer:
+      type: object
+      required: [playerId, name, position, headshot, team, teams, type, played, teamGames, stats]
+      properties:
+        playerId:
+          type: integer
+        name:
+          type: string
+        position:
+          type: [string, 'null']
+        headshot:
+          type: [string, 'null']
+        team:
+          type: [string, 'null']
+        teams:
+          type: array
+          items:
+            type: string
+        type:
+          type: string
+          enum: [skater, goalie]
+        played:
+          type: boolean
+        teamGames:
+          type: integer
+        stats:
+          oneOf:
+            - $ref: '#/components/schemas/WeeklyReportPlayerStats'
+            - type: 'null'
+
+    WeeklyReportTeam:
+      type: object
+      required: [triCode, name, logo, tier, label, weekGames, formGames]
+      properties:
+        triCode:
+          type: string
+        name:
+          type: string
+        logo:
+          type: [string, 'null']
+        tier:
+          $ref: '#/components/schemas/FavoriteTier'
+        label:
+          type: [string, 'null']
+        weekGames:
+          type: array
+          items:
+            type: object
+            required: [gameId, date, opponent, isHome, teamScore, opponentScore, outcome]
+            properties:
+              gameId:
+                type: integer
+              date:
+                type: string
+              opponent:
+                type: string
+              isHome:
+                type: boolean
+              teamScore:
+                type: integer
+              opponentScore:
+                type: integer
+              outcome:
+                type: string
+                enum: [W, L, OTL]
+        formGames:
+          type: array
+          description: The week's regular-season games, for Team Form.
+          items:
+            type: object
+            required: [date, gameState, homeTeam, awayTeam, homeScore, awayScore, periodType]
+            properties:
+              date:
+                type: string
+              gameState:
+                type: string
+              homeTeam:
+                type: string
+              awayTeam:
+                type: string
+              homeScore:
+                type: [integer, 'null']
+              awayScore:
+                type: [integer, 'null']
+              periodType:
+                type: [string, 'null']
+
+    WeeklyPlayerReport:
+      type: object
+      required: [weekStart, weekEnd, label, headline, players, teams, createdAt, read]
+      properties:
+        weekStart:
+          type: string
+        weekEnd:
+          type: string
+        label:
+          type: string
+        headline:
+          type: string
+        players:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyReportPlayer'
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyReportTeam'
+        createdAt:
+          type: string
+        read:
+          type: boolean
+
+    WeeklyPlayerReportList:
+      type: object
+      required: [reports, unreadCount]
+      properties:
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyPlayerReport'
+        unreadCount:
+          type: integer

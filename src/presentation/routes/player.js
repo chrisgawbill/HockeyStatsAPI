@@ -27,6 +27,35 @@ function createPlayerRouter({
   const router = express.Router();
   router.use(validateSeason, validateLeague);
 
+  /**
+   * @openapi
+   * /player/skater/statLeaders/{statIndicator}:
+   *   get:
+   *     tags: [Players]
+   *     summary: Skater leaders in one stat category.
+   *     parameters:
+   *       - name: statIndicator
+   *         in: path
+   *         required: true
+   *         description: Stat category, such as goals, points, wins or savePctg.
+   *         schema:
+   *           type: string
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: array
+   *               items:
+   *                 $ref: '#/components/schemas/StatLeader'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/skater/statLeaders/:statIndicator', async (req, res, next) => {
     try {
       res.send(
@@ -46,6 +75,35 @@ function createPlayerRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /player/goalie/statLeaders/{statIndicator}:
+   *   get:
+   *     tags: [Players]
+   *     summary: Goalie leaders in one stat category.
+   *     parameters:
+   *       - name: statIndicator
+   *         in: path
+   *         required: true
+   *         description: Stat category, such as goals, points, wins or savePctg.
+   *         schema:
+   *           type: string
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: array
+   *               items:
+   *                 $ref: '#/components/schemas/StatLeader'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/goalie/statLeaders/:statIndicator', async (req, res, next) => {
     try {
       res.send(
@@ -65,6 +123,30 @@ function createPlayerRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /player/skater/summary:
+   *   get:
+   *     tags: [Players]
+   *     summary: Skater season totals.
+   *     parameters:
+   *       - $ref: '#/components/parameters/teamIdFilter'
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: array
+   *               items:
+   *                 $ref: '#/components/schemas/SkaterSummary'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/skater/summary', async (req, res, next) => {
     try {
       const service = pickLeagueService(
@@ -78,6 +160,30 @@ function createPlayerRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /player/skater/corsi:
+   *   get:
+   *     tags: [Players]
+   *     summary: Skater SAT (Corsi) percentages.
+   *     parameters:
+   *       - $ref: '#/components/parameters/teamIdFilter'
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/nhlOnlyLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/SkaterCorsiResponse'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/skater/corsi', nhlOnly, async (req, res, next) => {
     try {
       res.send(
@@ -88,6 +194,30 @@ function createPlayerRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /player/skater/faceoffs:
+   *   get:
+   *     tags: [Players]
+   *     summary: Skater faceoffs by zone.
+   *     parameters:
+   *       - $ref: '#/components/parameters/teamIdFilter'
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/nhlOnlyLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/SkaterFaceoffsResponse'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/skater/faceoffs', nhlOnly, async (req, res, next) => {
     try {
       res.send(
@@ -101,6 +231,30 @@ function createPlayerRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /player/goalie/summary:
+   *   get:
+   *     tags: [Players]
+   *     summary: Goalie season totals.
+   *     parameters:
+   *       - $ref: '#/components/parameters/teamIdFilter'
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: array
+   *               items:
+   *                 $ref: '#/components/schemas/GoalieSummary'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/goalie/summary', async (req, res, next) => {
     try {
       const service = pickLeagueService(
@@ -114,6 +268,26 @@ function createPlayerRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /player/stats/version:
+   *   get:
+   *     tags: [Players]
+   *     summary: The stored stats version; it changes when stored stats do.
+   *     parameters:
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/StatsVersion'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/stats/version', async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');

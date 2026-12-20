@@ -144,7 +144,10 @@ test('NHL routes answer as before without league and with league=nhl', async () 
   ];
   for (const [route, method] of routes) {
     for (const query of ['', '?league=nhl']) {
-      const response = await request(app, `${route}${query}`);
+      // The NHL stubs answer placeholders, not real shapes.
+      const response = await request(app, `${route}${query}`, {
+        contract: false,
+      });
       assert.equal(response.status, 200, `${route}${query}`);
       assert.deepEqual(response.body, { nhl: method });
     }
@@ -297,9 +300,10 @@ test('an AHL tri-code that matches an NHL one resolves to the AHL team', async (
     'position',
     'headshot',
   ]);
-  assert.deepEqual((await request(app, '/team/roster/TOR')).body, {
-    nhl: 'getRoster',
-  });
+  assert.deepEqual(
+    (await request(app, '/team/roster/TOR', { contract: false })).body,
+    { nhl: 'getRoster' },
+  );
   assert.equal((await request(app, '/team/roster/XXX?league=ahl')).status, 404);
 });
 

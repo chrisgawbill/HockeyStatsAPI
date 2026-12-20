@@ -17,6 +17,30 @@ function createFavoritePlayersRouter({ weeklyPlayerReportService }) {
   const router = express.Router();
   router.use(requireAuth, validateFavoriteLeague);
 
+  /**
+   * @openapi
+   * /api/favorite-players:
+   *   get:
+   *     tags: [Favorite players]
+   *     summary: The user's favorite players of both leagues.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoritePlayers'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/', async (req, res, next) => {
     try {
       res.send({
@@ -27,6 +51,39 @@ function createFavoritePlayersRouter({ weeklyPlayerReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/favorite-players/{playerId}:
+   *   put:
+   *     tags: [Favorite players]
+   *     summary: Adds a favorite player.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/playerId'
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoritePlayers'
+   *       '409':
+   *         description: The favorite player limit is reached.
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.put('/:playerId', async (req, res, next) => {
     try {
       res.send(
@@ -41,6 +98,39 @@ function createFavoritePlayersRouter({ weeklyPlayerReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/favorite-players/{playerId}:
+   *   patch:
+   *     tags: [Favorite players]
+   *     summary: Sets a favorite player's tier and label.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/playerId'
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/CategoryUpdate'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoritePlayers'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.patch('/:playerId', async (req, res, next) => {
     try {
       res.send(
@@ -56,6 +146,39 @@ function createFavoritePlayersRouter({ weeklyPlayerReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/favorite-players/{playerId}/push-mute:
+   *   put:
+   *     tags: [Favorite players]
+   *     summary: Mutes or unmutes a favorite player's pushes.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/playerId'
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/MuteUpdate'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoritePlayers'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.put('/:playerId/push-mute', async (req, res, next) => {
     try {
       res.send(
@@ -71,6 +194,31 @@ function createFavoritePlayersRouter({ weeklyPlayerReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/favorite-players/{playerId}:
+   *   delete:
+   *     tags: [Favorite players]
+   *     summary: Removes a favorite player.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/playerId'
+   *       - $ref: '#/components/parameters/favoriteLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/FavoritePlayers'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.delete('/:playerId', async (req, res, next) => {
     try {
       res.send(
@@ -98,6 +246,26 @@ function createWeeklyPlayerReportsRouter({ weeklyPlayerReportService }) {
   const router = express.Router();
   router.use(requireAuth);
 
+  /**
+   * @openapi
+   * /api/weekly-player-reports:
+   *   get:
+   *     tags: [Weekly Player Reports]
+   *     summary: The user's Weekly Player Reports, newest first.
+   *     security:
+   *       - sessionToken: []
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/WeeklyPlayerReportList'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/', async (req, res, next) => {
     try {
       res.send(await weeklyPlayerReportService.listReports(req.userId));
@@ -106,6 +274,32 @@ function createWeeklyPlayerReportsRouter({ weeklyPlayerReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/weekly-player-reports/{weekStart}:
+   *   get:
+   *     tags: [Weekly Player Reports]
+   *     summary: One Weekly Player Report.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/weekStart'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/WeeklyPlayerReport'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/:weekStart', async (req, res, next) => {
     try {
       res.send(
@@ -119,6 +313,28 @@ function createWeeklyPlayerReportsRouter({ weeklyPlayerReportService }) {
     }
   });
 
+  /**
+   * @openapi
+   * /api/weekly-player-reports/{weekStart}/read:
+   *   post:
+   *     tags: [Weekly Player Reports]
+   *     summary: Marks a report read.
+   *     security:
+   *       - sessionToken: []
+   *     parameters:
+   *       - $ref: '#/components/parameters/weekStart'
+   *     responses:
+   *       '204':
+   *         description: Done.
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '401':
+   *         $ref: '#/components/responses/Unauthorized'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.post('/:weekStart/read', async (req, res, next) => {
     try {
       await weeklyPlayerReportService.markRead(

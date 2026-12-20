@@ -44,6 +44,30 @@ function createTeamRouter({
   const router = express.Router();
   router.use(validateSeason, validateLeague);
 
+  /**
+   * @openapi
+   * /team/roster/{triCode}:
+   *   get:
+   *     tags: [Teams]
+   *     summary: A team's roster.
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/RosterResponse'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/roster/:triCode', async (req, res, next) => {
     try {
       const service = pickLeagueService(
@@ -57,6 +81,30 @@ function createTeamRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /team/lines/{triCode}:
+   *   get:
+   *     tags: [Teams]
+   *     summary: An NHL team's forward lines, defense pairs and starting goalie.
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/nhlOnlyLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/TeamLines'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/lines/:triCode', nhlOnly, async (req, res, next) => {
     try {
       res.send(await lineService.getLines(req.params.triCode, req.seasonId));
@@ -65,6 +113,30 @@ function createTeamRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /team/schedule/{triCode}:
+   *   get:
+   *     tags: [Teams]
+   *     summary: A team's season schedule, by date.
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/ScheduleResponse'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/schedule/:triCode', async (req, res, next) => {
     try {
       const service = pickLeagueService(
@@ -78,6 +150,31 @@ function createTeamRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /team/injuries/{triCode}:
+   *   get:
+   *     tags: [Teams]
+   *     summary: An NHL team's injured players.
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/nhlOnlyLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/TeamInjuries'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       '503':
+   *         $ref: '#/components/responses/ServiceUnavailable'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/injuries/:triCode', nhlOnly, async (req, res, next) => {
     try {
       res.send(await injuryService.getTeamInjuries(req.params.triCode));
@@ -86,6 +183,30 @@ function createTeamRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /team/young-core-recent/{triCode}:
+   *   get:
+   *     tags: [Teams]
+   *     summary: Last-10 totals of an NHL team's players 25 and under.
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/nhlOnlyLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/YoungCoreRecent'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/young-core-recent/:triCode', nhlOnly, async (req, res, next) => {
     try {
       res.send(
@@ -99,6 +220,29 @@ function createTeamRouter({
     }
   });
 
+  /**
+   * @openapi
+   * /team/prospects/{triCode}:
+   *   get:
+   *     tags: [Teams]
+   *     summary: An NHL team's prospects.
+   *     parameters:
+   *       - $ref: '#/components/parameters/triCode'
+   *       - $ref: '#/components/parameters/nhlOnlyLeague'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/TeamProspects'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/prospects/:triCode', nhlOnly, async (req, res, next) => {
     try {
       res.send(await prospectService.getTeamProspects(req.params.triCode));
@@ -120,6 +264,53 @@ function createTeamRouter({
     },
   );
 
+  /**
+   * @openapi
+   * /team:
+   *   get:
+   *     tags: [Teams]
+   *     summary: Every team's summary stats for the season.
+   *     parameters:
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/TeamSummaryResponse'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   * /team/{teamId}:
+   *   get:
+   *     tags: [Teams]
+   *     summary: One team's summary stats for the season.
+   *     parameters:
+   *       - name: teamId
+   *         in: path
+   *         required: true
+   *         description: An NHL team id, or a HockeyTech team id with league=ahl|pwhl.
+   *         schema:
+   *           type: string
+   *       - $ref: '#/components/parameters/season'
+   *       - $ref: '#/components/parameters/league'
+   *     responses:
+   *       '200':
+   *         description: OK
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/TeamSummaryResponse'
+   *       '400':
+   *         $ref: '#/components/responses/BadRequest'
+   *       '404':
+   *         $ref: '#/components/responses/NotFound'
+   *       default:
+   *         $ref: '#/components/responses/Error'
+   */
   router.get('/:teamId?', async (req, res, next) => {
     try {
       const service = pickLeagueService(
